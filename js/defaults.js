@@ -1,6 +1,6 @@
 // What a new tracker starts with. Importing an Excel tracker or a backup replaces it.
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 
 // Groups of the daily checklist, in the order of the day
 export const GROUPS = [
@@ -32,6 +32,9 @@ export const SETTINGS = {
   dayStart: 4,          // the day changes at 04:00
   past: [],             // earlier targets: { until, ...targets }, each valid before its "until" day
 };
+// What a file may set, the same limits as in Settings
+export const LIMITS = { height: [120, 230], weeks: [1, 104], goalWeight: [40, 250], goalWaist: [40, 200], goalBF: [6, 50], steps: [500, 1e5], move: [50, 5000], sleep: [4, 12],
+  lifts: [1, 7], tennis: [1, 7], kcalLow: [1500, 6000], kcalHigh: [1500, 7000], protein: [20, 400], planWeight: [30, 300], planRate: [0, 1], dayStart: [0, 6] };
 export const TARGETS = ['steps', 'move', 'sleep', 'lifts', 'tennis', 'kcalLow', 'kcalHigh', 'protein'];
 
 // score: counts in the daily score · alt: every other night · weekly: counted by the week

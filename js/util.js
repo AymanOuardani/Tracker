@@ -8,7 +8,8 @@ export const MOL = ['January', 'February', 'March', 'April', 'May', 'June', 'Jul
 
 export const pad = n => String(n).padStart(2, '0');
 export const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-export const isDate = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
+// A day that exists, in this century: 30 February or the year 1 in a damaged file is refused
+export const isDate = s => typeof s === 'string' && /^20\d\d-\d\d-\d\d$/.test(s) && Number.isFinite(utc(s)) && fromUTC(utc(s)) === s;
 
 const parts = s => s.split('-').map(Number);
 export const utc = s => { const [y, m, d] = parts(s); return Date.UTC(y, m - 1, d); };
@@ -61,8 +62,8 @@ export function toNum(v) {
   return Number.isFinite(n) ? n : null;
 }
 
-export const toMin = hm => { const m = /^(\d\d?):(\d\d)/.exec(hm || ''); return m ? +m[1] * 60 + +m[2] : null; };
-export const fromMin = m => `${pad(Math.floor(((m % 1440) + 1440) % 1440 / 60))}:${pad(Math.round(((m % 1440) + 1440) % 1440 % 60))}`;
+export const toMin = hm => { const m = /^([01]?\d|2[0-3]):([0-5]\d)(:[0-5]\d(\.\d+)?)?$/.exec(hm || ''); return m ? +m[1] * 60 + +m[2] : null; };
+export const fromMin = m => { const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
 export const sleepMin = (bed, wake) => {
   const a = toMin(bed), b = toMin(wake);
   return a == null || b == null ? null : (b - a + 1440) % 1440;

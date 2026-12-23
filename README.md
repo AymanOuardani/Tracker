@@ -8,7 +8,7 @@ A personal tracker for weight, food, training, habits and streaks. It is a web a
 
 ## Changing the app
 
-There is no build step: the files here are the app. After a change, run `node tools/stamp.mjs` and push. That gives `sw.js` a new version, and phones that have the app offer the update.
+There is no build step: the files here are the app. After a change, run `node tools/test.mjs` (checks the calculations with made-up data) and `node tools/stamp.mjs`, then push. The second one gives `sw.js` a new version, and phones that have the app offer the update.
 
 | File | What it does |
 | --- | --- |

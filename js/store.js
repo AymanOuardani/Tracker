@@ -1,8 +1,8 @@
 // All data lives on this device, in the browser's IndexedDB. The app reads it once at start, works from memory,
 // and writes every change straight away. Nothing is sent anywhere.
-import { SETTINGS, TARGETS, HABITS, FOODS, PROGRAM, PUSH, TAPE, VERSION } from './defaults.js';
+import { SETTINGS, TARGETS, LIMITS, HABITS, FOODS, PROGRAM, PUSH, TAPE, VERSION } from './defaults.js';
 import { indexMeals } from './model.js';
-import { isDate, isNum, uid, monday, todayISO } from './util.js';
+import { clamp, isDate, isNum, uid, monday, toMin, todayISO } from './util.js';
 
 const DB = 'tracker', DB_VERSION = 1;
 const STORES = ['kv', 'days', 'meals', 'sessions', 'weeks', 'photos', 'thumbs'];
@@ -255,7 +255,7 @@ export async function backup() {
 const str = (x, n = 200) => typeof x === 'string' ? x.slice(0, n) : undefined;
 const numIn = (x, a, b) => isNum(x) && x >= a && x <= b ? x : undefined;
 const clean = o => { for (const k in o) if (o[k] === undefined) delete o[k]; return o; };
-const HM = x => /^\d\d:\d\d$/.test(x) ? x : undefined;
+const HM = x => typeof x === 'string' && /^\d\d:\d\d$/.test(x) && toMin(x) != null ? x : undefined;
 const flag = x => x === 1 || x === 0 ? x : undefined;
 
 // Keeps only what the app understands, so a damaged file cannot break it
@@ -298,8 +298,9 @@ const named = x => x && typeof x.id === 'string' && typeof x.name === 'string';
 
 export async function keepPhotos(photos) {
   for (const p of photos) {
-    const full = typeof p.full === 'string' ? unb64(p.full) : p.full;
-    await putPhoto({ full, thumb: p.thumb ? (typeof p.thumb === 'string' ? unb64(p.thumb) : p.thumb) : full, type: p.type }, p.id);
+    let full, thumb;
+    try { full = typeof p.full === 'string' ? unb64(p.full) : p.full; thumb = p.thumb ? (typeof p.thumb === 'string' ? unb64(p.thumb) : p.thumb) : full; } catch { continue; }   // one damaged photo does not stop the rest
+    await putPhoto({ full, thumb, type: p.type }, p.id);
   }
 }
 
@@ -310,15 +311,17 @@ export async function replaceAll({ data, photos = [] }) {
   const settings = { ...copy(SETTINGS) };
   for (const [k, v] of Object.entries(data.settings || {})) {
     if (!(k in SETTINGS)) continue;
-    if (k === 'past') settings.past = Array.isArray(v) ? v.filter(x => x && isDate(x.until) && TARGETS.every(t => isNum(x[t]))).sort((a, b) => a.until < b.until ? -1 : 1) : [];
-    else if (k === 'start' || k === 'planStart') { if (isDate(v)) settings[k] = v; } else if (isNum(v)) settings[k] = v;
+    if (k === 'past') settings.past = Array.isArray(v) ? v.filter(x => x && isDate(x.until) && TARGETS.every(t => isNum(x[t]))).map(x => ({ until: x.until, ...Object.fromEntries(TARGETS.map(t => [t, clamp(x[t], ...LIMITS[t])])) })).sort((a, b) => a.until < b.until ? -1 : 1) : [];
+    else if (k === 'start' || k === 'planStart') { if (isDate(v)) settings[k] = v; } else if (isNum(v)) settings[k] = LIMITS[k] ? clamp(v, ...LIMITS[k]) : v;
   }
+  settings.kcalHigh = Math.max(settings.kcalLow, settings.kcalHigh); settings.dayStart = Math.round(settings.dayStart);
   settings.start = settings.start ? monday(settings.start) : monday(todayISO(settings.dayStart));
+  const rows = Object.fromEntries(TABLES.map(t => [t, Object.fromEntries(Object.entries(data[t] || {}).map(([id, v]) => [id, v && CLEAN[t](id, v)]).filter(x => x[1]))]));
   put({
-    ...data, settings,
-    habits: list(data.habits, named) || copy(HABITS), foods: list(data.foods, named) || copy(FOODS),
+    ...rows, settings,
+    habits: list(data.habits, named)?.map(h => ({ ...h, scored: Array.isArray(h.scored) ? h.scored.filter(Array.isArray) : undefined })) || copy(HABITS), foods: list(data.foods, named) || copy(FOODS),
     program: list(data.program, d => named(d) && Array.isArray(d.ex) && d.ex.every(named)) || copy(PROGRAM),
-    push: list(data.push?.weeks, w => Array.isArray(w) && w.length === 2 && w.every(isNum)) ? data.push : copy(PUSH),
+    push: list(data.push?.weeks, w => Array.isArray(w) && w.length === 2 && w.every(isNum)) ? { ...data.push, start: isDate(data.push.start) ? data.push.start : null } : copy(PUSH),
     meta: { ...before.meta, ...data.meta },
   });
   await settled();
