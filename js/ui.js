@@ -18,6 +18,20 @@ export function Ring({ size, w, value, color = 'var(--green)', band, track = 'va
   </svg>`;
 }
 
+// The big ring on Today. Past the end it goes round again on top of itself, with a shadow under its tip.
+export function BigRing({ size, w, value = 0, color, band }) {
+  const r = (size - w) / 2, c = 2 * Math.PI * r, m = size / 2, over = value > 1, part = over ? Math.min(value - 1, .92) : clamp(value, 0, 1);
+  return html`<svg class="ring" width=${size} height=${size} viewBox=${`0 0 ${size} ${size}`} aria-hidden="true">
+    <defs><linearGradient id="lap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style=${{ stopColor: color }} /><stop offset="1" style=${{ stopColor: `color-mix(in srgb, ${color} 74%, #fff)` }} /></linearGradient>
+      <mask id="lane"><circle cx=${m} cy=${m} r=${r} stroke="#fff" stroke-width=${w} /></mask><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6" /></filter></defs>
+    <circle cx=${m} cy=${m} r=${r} stroke-width=${w} style=${{ stroke: over ? `color-mix(in srgb, ${color} 42%, var(--card))` : 'var(--card3)', transition: 'stroke .5s' }} />
+    ${band && !over && html`<circle cx=${m} cy=${m} r=${r} stroke="var(--band2)" stroke-width=${w} style="stroke-linecap:butt"
+      stroke-dasharray=${`${(band[1] - band[0]) * c} ${c}`} stroke-dashoffset=${-band[0] * c} />`}
+    ${over && html`<g mask="url(#lane)"><g class="tip" style=${{ transform: `rotate(${part * 360}deg)` }}><ellipse cx=${m + 3.5} cy=${m - r} rx=${w / 2 + 1} ry=${w / 2} filter="url(#soft)" /></g></g>`}
+    <circle class="p" cx=${m} cy=${m} r=${r} stroke="url(#lap)" stroke-width=${w} stroke-dasharray=${c} stroke-dashoffset=${c * (1 - part)} style=${{ opacity: part > 0 ? 1 : 0 }} />
+  </svg>`;
+}
+
 export function Meter({ value, max, color, band }) {
   return html`<div class="track" style=${{ color }}>
     ${band && html`<u style=${{ left: band[0] / max * 100 + '%', width: (band[1] - band[0]) / max * 100 + '%' }} />`}

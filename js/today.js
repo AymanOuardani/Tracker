@@ -2,7 +2,7 @@
 import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor.js';
 import { S, saveMeta, setDay, toggleHabit } from './store.js';
 import { V, goDate, goTab, open } from './nav.js';
-import { Bar, Chev, Dial, Dots, H2, Icon, Meter, NumIn, Ring, Sheet, Spark, Tick } from './ui.js';
+import { BigRing, Bar, Chev, Dial, Dots, H2, Icon, Meter, NumIn, Ring, Sheet, Spark, Tick } from './ui.js';
 import { GROUPS } from './defaults.js';
 import { active, counts, countWeek, day, done, expected, firstDate, food, goals, planFor, planTone, pushPlan, score, sleepHours, sleepMinutes, targets, tooFast, versusPlan, weeklyGoal, weights } from './model.js';
 import { addDays, dayNum, diffDays, durText, fmtDay, fmtLong, isNum, monday, num, relDay, signed, sleepMin, WD } from './util.js';
@@ -18,7 +18,7 @@ export function Today({ streak }) {
   useEffect(() => { shown = true; const a = requestAnimationFrame(() => requestAnimationFrame(() => grow(true))); return () => cancelAnimationFrame(a); }, []);
   const title = relDay(date, today), isToday = date === today;
   const eaten = f.kcal, state = eaten == null ? d.kcalOk ? 'ok' : '' : eaten > t.kcalHigh ? 'over' : eaten >= t.kcalLow ? 'ok' : '';
-  const color = state === 'ok' ? 'var(--green)' : state === 'over' ? 'var(--red)' : 'var(--orange)';
+  const color = state === 'ok' ? 'var(--ringgreen)' : 'var(--ringorange)';
   const vs = versusPlan(S, date), ws = weights(S).filter(x => x.date <= date).slice(-10).map(x => x.v), sl = sleepMinutes(d);
 
   return html`<${Bar} title=${title} right=${html`${!isToday && html`<button class="pill" type="button" onClick=${() => goDate(today)}>Today</button>`}<button class="round" type="button" aria-label="Settings" onClick=${() => open('page', Settings)}><${Icon} n="gear-six" /></button>`} />
@@ -28,7 +28,7 @@ export function Today({ streak }) {
     ${isToday && html`<${Fast} /><${Nudge} />`}
     <section class="card hero">
       <button class="big" type="button" aria-label=${`Calories: ${eaten ?? 0} of ${t.kcalLow} to ${t.kcalHigh}. Open food`} onClick=${() => goTab('food')}>
-        <${Ring} size=${132} w=${15} value=${grown ? (d.kcalOk && eaten == null ? 1 : (eaten || 0) / t.kcalHigh) : 0} color=${color} band=${[t.kcalLow / t.kcalHigh, 1]} />
+        <${BigRing} size=${132} w=${12} value=${grown ? (d.kcalOk && eaten == null ? 1 : (eaten || 0) / t.kcalHigh) : 0} color=${color} band=${[t.kcalLow / t.kcalHigh, 1]} />
         <div><b>${eaten != null ? num(eaten) : d.kcalOk ? '✓' : '0'}</b><small>${eaten == null && d.kcalOk ? 'on target' : left(eaten || 0, t)}</small></div>
       </button>
       <div class="side">

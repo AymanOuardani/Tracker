@@ -17,7 +17,7 @@ export function addUsual(f, date = V.date) {
 
 export function Food() {
   const date = V.date, t = targets(S, date), f = food(S, date), d = day(S, date), k = f.kcal ?? 0, p = f.protein ?? 0;
-  const color = k > t.kcalHigh ? 'var(--red)' : k >= t.kcalLow ? 'var(--green)' : 'var(--orange)', max = Math.max(t.kcalHigh * 1.12, k);
+  const color = k >= t.kcalLow && k <= t.kcalHigh ? 'var(--ringgreen)' : 'var(--ringorange)', max = Math.max(t.kcalHigh * 1.12, k);
   const add = () => open('sheet', Meal, { date });
   return html`<${Bar} title="Food" right=${html`<button class="round go" type="button" aria-label="Add a meal" onClick=${add}><${Icon} n="plus" /></button>`} />
   <main class="screen"><div class="head"><div class="daynav"><button type="button" aria-label="Day before" onClick=${() => goDate(addDays(date, -1))}><${Icon} n="caret-left" s=${18} /></button>
@@ -25,7 +25,7 @@ export function Food() {
 
     <section class="card pad">
       <div class="sumrow"><div><div class="l c-orange">Calories</div><div class="n">${f.kcal == null && d.kcalOk ? '✓' : num(k)}<small>kcal</small></div></div>
-        <div class="r"><b class=${k > t.kcalHigh ? 'bad' : k >= t.kcalLow ? 'good' : ''}>${f.kcal == null && d.kcalOk ? 'On target' : k > t.kcalHigh ? `${num(k - t.kcalHigh)} over` : k >= t.kcalLow ? 'On target' : `${num(t.kcalLow - k)} to go`}</b>${num(t.kcalLow)} to ${num(t.kcalHigh)}</div></div>
+        <div class="r"><b class=${k >= t.kcalLow && k <= t.kcalHigh ? 'good' : ''}>${f.kcal == null && d.kcalOk ? 'On target' : k > t.kcalHigh ? `${num(k - t.kcalHigh)} over` : k >= t.kcalLow ? 'On target' : `${num(t.kcalLow - k)} to go`}</b>${num(t.kcalLow)} to ${num(t.kcalHigh)}</div></div>
       <${Meter} value=${k} max=${max} color=${color} band=${[t.kcalLow, t.kcalHigh]} />
       <div class="sumrow sm" style="margin-top:18px"><div><div class="l c-cyan">Protein</div><div class="n">${f.protein == null && d.proteinOk ? '✓' : num(p, Number.isInteger(p) ? 0 : 1)}<small>g</small></div></div>
         <div class="r"><b class=${p >= t.protein ? 'good' : ''}>${p >= t.protein || (f.protein == null && d.proteinOk) ? 'Goal reached' : `${num(Math.ceil(t.protein - p))} g to go`}</b>Goal ${num(t.protein)} g</div></div>
