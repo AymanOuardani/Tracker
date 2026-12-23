@@ -16,6 +16,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
+<script>
+// Automatic, light or dark, set before anything is drawn. Settings calls this again with the new choice.
+function theme(choice) {
+  var K = 'tracker-theme', t = choice, d = document;
+  try { if (choice) localStorage.setItem(K, choice); else t = localStorage.getItem(K); } catch (e) { t = t || theme.now; }
+  theme.now = t = /^(auto|light|dark)$/.test(t) ? t : 'dark';
+  var light = t === 'light' || (t === 'auto' && !matchMedia('(prefers-color-scheme: dark)').matches);
+  var set = function (n, v) { var m = d.querySelector('meta[name=' + n + ']'); if (m) m.content = v; };
+  d.documentElement.dataset.theme = light ? 'light' : 'dark';
+  set('theme-color', light ? '#f2f2f7' : '#000000'); set('color-scheme', light ? 'light' : 'dark'); set('apple-mobile-web-app-status-bar-style', light ? 'default' : 'black');
+  return t;
+}
+theme();
+</script>
 <!--splash-->
 <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1320x2868.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1206x2622.png">

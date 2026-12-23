@@ -2,7 +2,7 @@
 import { html, useEffect, useState } from './vendor.js';
 import { S, backup, eraseAll, parseBackup, replaceAll, save, saveMeta, saveSettings, usage } from './store.js';
 import { V, ask, open, refresh, toast } from './nav.js';
-import { Chev, H2, Icon, NumIn, Page, Sheet, Switch } from './ui.js';
+import { Chev, H2, Icon, NumIn, Page, Seg, Sheet, Switch } from './ui.js';
 import { COLORS, GROUPS, HABIT_ICONS, VERSION } from './defaults.js';
 import { giveFile, isIOS, pickFile, preview, standalone, thumbOf } from './platform.js';
 import { readTracker, writeWorkbook } from './xlsx.js';
@@ -20,6 +20,8 @@ const DateRow = ({ k, name, note }) => html`<label class="row"><span class="lab"
 export function Settings({ close }) {
   const t = S.settings, last = S.meta.backup, age = last ? diffDays(V.today, last) : null;
   return html`<${Page} title="Settings" close=${close} head="Settings">
+    <${H2}>Appearance<//><${Seg} label="Appearance" value=${window.theme.now} options=${[['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']]} onPick=${k => { window.theme(k); refresh(); }} />
+    <p class="foot">Automatic follows your iPhone.</p>
     <${H2}>Daily targets<//><div class="card">
       <${Num} k="kcalLow" name="Calories, from" unit="kcal" min=${1500} max=${6000} onSave=${v => v != null && saveSettings({ kcalLow: v, kcalHigh: Math.max(v, t.kcalHigh) })} />
       <${Num} k="kcalHigh" name="Calories, to" unit="kcal" min=${1500} max=${7000} onSave=${v => v != null && saveSettings({ kcalHigh: v, kcalLow: Math.min(v, t.kcalLow) })} />

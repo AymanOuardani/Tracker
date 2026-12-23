@@ -12,7 +12,7 @@ export function Ring({ size, w, value, color = 'var(--green)', band, track = 'va
   const r = (size - w) / 2, c = 2 * Math.PI * r, v = clamp(value || 0, 0, 1), m = size / 2;
   return html`<svg class="ring" width=${size} height=${size} viewBox=${`0 0 ${size} ${size}`} aria-hidden="true">
     <circle cx=${m} cy=${m} r=${r} stroke=${track} stroke-width=${w} />
-    ${band && html`<circle cx=${m} cy=${m} r=${r} stroke="rgba(255,255,255,.24)" stroke-width=${w} style="stroke-linecap:butt"
+    ${band && html`<circle cx=${m} cy=${m} r=${r} stroke="var(--band2)" stroke-width=${w} style="stroke-linecap:butt"
       stroke-dasharray=${`${(band[1] - band[0]) * c} ${c}`} stroke-dashoffset=${-band[0] * c} />`}
     <circle class="p" cx=${m} cy=${m} r=${r} stroke=${color} stroke-width=${w} stroke-dasharray=${c} stroke-dashoffset=${c * (1 - v)} style=${{ opacity: v > 0 ? 1 : 0 }} />
   </svg>`;

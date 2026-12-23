@@ -73,8 +73,8 @@ export function Chart({ from, to, height = 200, lines = [], bars, refs = [], ban
   return html`<div class="chart" ref=${ref}>
     <svg height=${H} viewBox=${`0 0 ${w} ${H}`} role="img" aria-label=${label} onPointerDown=${e => { touch(e); e.currentTarget.setPointerCapture?.(e.pointerId); }} onPointerMove=${e => (e.buttons || e.pointerType === 'mouse') && touch(e)}
       onPointerLeave=${e => e.pointerType === 'mouse' && pick(null)}>
-      ${band && html`<rect x="0" y=${Y(band.b)} width=${W} height=${Y(band.a) - Y(band.b)} fill="rgba(255,255,255,.09)" />`}
-      ${ticks.map(t => html`<g><line x1="0" x2=${W} y1=${Y(t)} y2=${Y(t)} stroke="rgba(120,120,128,.3)" stroke-width="1" /><text x=${W + 7} y=${Y(t) + 4}>${short(t)}</text></g>`)}
+      ${band && html`<rect x="0" y=${Y(band.b)} width=${W} height=${Y(band.a) - Y(band.b)} fill="var(--band)" />`}
+      ${ticks.map(t => html`<g><line x1="0" x2=${W} y1=${Y(t)} y2=${Y(t)} stroke="var(--grid)" stroke-width="1" /><text x=${W + 7} y=${Y(t) + 4}>${short(t)}</text></g>`)}
       ${xLabels(from, n, slot).map(([i, t]) => html`<text x=${(i + .5) * slot} y=${H - 5} text-anchor="middle">${t}</text>`)}
       ${B.map(p => html`<path d=${bar(p)} fill=${bars.color} opacity=${sel === p.date ? 1 : p.dim ? .38 : sel ? .8 : 1} />`)}
       ${refs.map(r => html`<line x1="0" x2=${W} y1=${Y(r.v)} y2=${Y(r.v)} stroke="var(--t2)" stroke-width="1.5" stroke-dasharray="6 4" />`)}
@@ -85,7 +85,7 @@ export function Chart({ from, to, height = 200, lines = [], bars, refs = [], ban
         ${l.marks && l.pts.map(p => html`<circle cx=${X(p.date)} cy=${Y(p.v)} r="4" fill=${l.color} stroke="var(--card)" stroke-width="2" />`)}
         ${!l.dash && !l.dots && !l.marks && l.pts.length > 0 && html`<circle cx=${X(l.pts.at(-1).date)} cy=${Y(l.pts.at(-1).v)} r="5" fill=${l.color} stroke="var(--card)" stroke-width="2" />`}
       </g>`)}
-      ${sel && L.filter(l => !l.dash).map(l => { const p = l.pts.find(q => q.date === sel); return p && html`<circle cx=${X(sel)} cy=${Y(p.v)} r="5" fill=${l.color} stroke="#fff" stroke-width="2" />`; })}
+      ${sel && L.filter(l => !l.dash).map(l => { const p = l.pts.find(q => q.date === sel); return p && html`<circle cx=${X(sel)} cy=${Y(p.v)} r="5" fill=${l.color} stroke="var(--t1)" stroke-width="2" />`; })}
       ${refs.filter(r => r.label).map(r => html`<text class="ref" x="2" y=${Y(r.v) - 6}>${r.label}</text>`)}
     </svg>
     ${sel && html`<div class="tip" style=${{ left: clamp(mid(sel), 62, Math.max(62, w - 66)) + 'px' }}>${span ? fmtRange(sel, addDays(sel, span - 1)) : fmtDay(sel)}

@@ -74,6 +74,10 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const x = V.stack.f
 // Leaving the app saves the field that is still being typed in
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') document.activeElement?.blur?.(); else if (S.saveFailed) retrySave(); });
 
+// Automatic appearance follows the iPhone; some iOS versions only report the change when the app is opened again
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => theme());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') theme(); });
+
 // A new day while the app stays open
 function clock() {
   const t = todayISO(S.settings.dayStart);
