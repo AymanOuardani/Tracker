@@ -345,3 +345,4 @@ input::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .5; }
 #boot { position: fixed; inset: 0; background: #000; } #boot .spin { position: absolute; top: 50%; left: 50%; margin: -13px; opacity: 0; animation: spin .8s linear infinite, late .3s .8s forwards; }
 @keyframes late { to { opacity: 1; } }
 html { touch-action: pan-x pan-y; }   /* scrolling only: no pinch or double-tap zoom */
+.fields .btn { margin: 0; padding: 0 10px; } .row.none .lab b { color: var(--t2); } .row.none > .dim { font-size: 15px; white-space: nowrap; }

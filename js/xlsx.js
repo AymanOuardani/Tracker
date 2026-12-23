@@ -288,7 +288,7 @@ export function writeWorkbook(S, today) {
   const daily = [['Date', 'Weight kg', 'Expected kg', 'Steps', 'Move kcal', 'Bed time', 'Wake time', 'Sleep h', 'Calories kcal', 'Protein g',
     ...S.habits.map(fullName), 'Score', 'Out of', 'Notes']];
   for (const k of dates) {
-    const d = S.days[k] || {}, f = food(S, k), s = score(S, k);
+    const d = S.days[k] || {}, f = food(S, k), s = score(S, k, k === today);
     daily.push([D(k), N(d.weight, DEC1), N(expected(S, k), DEC1), N(d.steps), N(d.move), T(d.bed), T(d.wake), N(sleepHours(d), DEC1),
       f.kcal != null ? N(f.kcal) : d.kcalOk ? '✓' : '', f.protein != null ? N(f.protein) : d.proteinOk ? '✓' : '',
       ...S.habits.map(h => M(d.h?.[h.id])), logged(S, k) ? N(s.pts) : '', logged(S, k) ? N(s.max) : '', d.note || '']);

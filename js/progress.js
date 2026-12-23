@@ -5,12 +5,14 @@ import { V, open, toast } from './nav.js';
 import { Bar, Chev, Empty, H2, Icon, Meter, NumIn, Page, Seg, Sheet, Spark, Switch } from './ui.js';
 import { Chart, Legend } from './chart.js';
 import { TAPE } from './defaults.js';
-import { avg7, bodyFat, day, expected, firstDate, food, forecast, fullName, goals, logged, score, sleepHours, tapeSeries, tapeStats, versusPlan, weekly, weekNo, weights, weightStats } from './model.js';
+import { avg7, bodyFat, day, expected, firstDate, food, forecast, fullName, goals, logged, score, sleepHours, tapeSeries, tapeStats, targets, tooFast, versusPlan, weekly, weekNo, weights, weightStats } from './model.js';
 import { addDays, clamp, diffDays, fmtDay, fmtRange, fmtShort, isNum, mean, monday, num, relDay, round, signed } from './util.js';
 import { Activity, Goals, Sleep, Weight } from './today.js';
 import { copyText } from './platform.js';
 
 const pct = x => x == null ? '–' : `${Math.round(x * 100)}%`;
+const day0 = d => score(S, d, d === V.today);
+export const fastText = f => `You’re losing ${num(f.perWeek, 1)} kg a week, ${f.plan ? `faster than the ${num(f.plan, f.plan * 10 % 1 ? 2 : 1)} you planned` : 'which is fast for your weight'}. Eat a little more.`;
 const kilo = x => x == null ? '–' : x >= 10000 ? num(x / 1000, 1) + 'k' : num(x);
 
 // Weight lines, shared by the card and the detail page
@@ -22,12 +24,12 @@ function weightLines(from, to) {
 const weightLegend = () => html`<${Legend} items=${[['line', 'var(--purple)', '7-day average'], ['dot', 'var(--purple)', 'Weigh-in'], S.settings.planStart && ['dash', 'var(--t2)', 'Plan']].filter(Boolean)} />`;
 
 export function Progress() {
-  const t = S.settings, today = V.today, w = weightStats(S), fc = forecast(S), waist = tapeStats(S, 'waist', t.goalWaist), bf = tapeStats(S, 'bf', t.goalBF);
+  const t = S.settings, today = V.today, w = weightStats(S), fc = forecast(S), fast = tooFast(S, today), waist = tapeStats(S, 'waist', t.goalWaist), bf = tapeStats(S, 'bf', t.goalBF);
   const weeks = weekly(S, today), cur = weeks.at(-1), no = weekNo(S, today), from = w.list[0]?.date, mon = monday(today), checked = !!S.weeks[mon]?.waist;
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const tiles = [
     ['steps', 'Steps', 'footprints', 'green', kilo(cur.steps), '', last7.map(d => S.days[d]?.steps)], ['kcal', 'Calories', 'fork-knife', 'orange', cur.kcal == null ? '–' : num(cur.kcal), 'kcal', last7.map(d => food(S, d).kcal)],
-    ['sleep', 'Sleep', 'moon-stars', 'indigo', cur.sleep == null ? '–' : num(cur.sleep, 1), 'h', last7.map(d => sleepHours(day(S, d)))], ['score', 'Goals', 'target', 'green', cur.habits == null ? '–' : Math.round(cur.habits * 100), '%', last7.map(d => { const s = score(S, d); return s.logged ? s.pts / s.max : null; })]];
+    ['sleep', 'Sleep', 'moon-stars', 'indigo', cur.sleep == null ? '–' : num(cur.sleep, 1), 'h', last7.map(d => sleepHours(day(S, d)))], ['score', 'Goals', 'target', 'green', cur.habits == null ? '–' : Math.round(cur.habits * 100), '%', last7.map(d => { const s = day0(d); return s.logged ? s.pts / s.max : null; })]];
   return html`<${Bar} title="Progress" /><main class="screen">
     <div class="head"><p class="over">${no > 0 && no <= t.weeks ? `Week ${no} of ${t.weeks} · day ${diffDays(today, t.start) + 1}` : fmtDay(today)}</p><h1>Progress</h1></div>
 
@@ -36,7 +38,8 @@ export function Progress() {
         ${w.lost != null && html`<span class="r"><b>${signed(-w.lost)} kg</b>since ${fmtShort(from)}</span>`}</button>
       ${w.list.length > 1 ? html`<div style="margin-top:14px"><${Chart} from=${from} to=${addDays(today, Math.max(2, Math.round(diffDays(today, from) * .05)))} height=${210} dec=${1} unit="kg" label="Weight over time" lines=${weightLines(from, today)} refs=${isNum(t.goalWeight) ? [{ v: t.goalWeight, label: `Goal ${num(t.goalWeight, 1)}` }] : []} />${weightLegend()}</div>`
         : html`<p class="dim" style="font-size:15px;margin-top:10px">Weigh yourself in the morning and the curve starts here.</p>`}
-      ${w.progress != null && html`<div style="margin-top:18px"><${Meter} value=${w.progress} max=${1} color="var(--purple)" /><p class="dim" style="font-size:13px;line-height:18px;margin-top:8px">${Math.round(w.progress * 100)}% of the way to ${num(t.goalWeight, 1)} kg${fc ? `. At the pace of the last 3 weeks, around ${fmtShort(fc.date)}` : w.now <= t.goalWeight ? '. Goal reached' : ''}.</p></div>`}</section>
+      ${w.progress != null && html`<div style="margin-top:18px"><${Meter} value=${w.progress} max=${1} color="var(--purple)" /><p class="dim" style="font-size:13px;line-height:18px;margin-top:8px">${Math.round(w.progress * 100)}% of the way to ${num(t.goalWeight, 1)} kg${fc ? `. At the pace of the last 3 weeks, around ${fmtShort(fc.date)}` : w.now <= t.goalWeight ? '. Goal reached' : ''}.</p></div>`}
+      ${fast && html`<p class="warn" style="font-size:15px;line-height:20px;margin-top:12px">${fastText(fast)}</p>`}</section>
 
     <div class="grid2">
       ${[['waist', 'Waist', 'ruler', 'teal', waist, 'cm', t.goalWaist, 1], ['bf', 'Body fat', 'person-arms-spread', 'mint', bf, '%', t.goalBF, 1]].map(([id, name, icon, c, s, unit, goal, dec]) => html`<button class="tile" type="button" onClick=${() => open('page', Tape, { id })}>
@@ -68,17 +71,18 @@ const METRICS = {
   sleep: { name: 'Sleep', unit: 'h', dec: 1, color: 'var(--indigo)', get: d => sleepHours(day(S, d)), sheet: Sleep, goal: t => t.sleep, hit: (v, t) => v >= t.sleep },
   kcal: { name: 'Calories', unit: 'kcal', dec: 0, color: 'var(--orange)', get: d => food(S, d).kcal, band: t => ({ a: t.kcalLow, b: t.kcalHigh }), hit: (v, t) => v >= t.kcalLow && v <= t.kcalHigh, day: true },
   protein: { name: 'Protein', unit: 'g', dec: 0, color: 'var(--cyan)', get: d => food(S, d).protein, goal: t => t.protein, hit: (v, t) => v >= t.protein, day: true },
-  score: { name: 'Goals', unit: '%', dec: 0, color: 'var(--green)', get: d => { const s = score(S, d); return s.logged ? Math.round(s.pts / s.max * 100) : null; }, sheet: Goals, goal: () => 80, hit: v => v >= 80, note: 'Share of the daily goals reached. The line marks 80%.' },
+  score: { name: 'Goals', unit: '%', dec: 0, color: 'var(--green)', get: d => { const s = day0(d); return s.logged ? Math.round(s.pts / s.max * 100) : null; }, sheet: Goals, goal: () => 80, hit: v => v >= 80, note: 'Share of the daily goals reached. The line marks 80%.' },
 };
 const TWIN = { steps: [['steps', 'Steps'], ['move', 'Move']], move: [['steps', 'Steps'], ['move', 'Move']], kcal: [['kcal', 'Calories'], ['protein', 'Protein']], protein: [['kcal', 'Calories'], ['protein', 'Protein']] };
 
 export function Metric({ id: first, close }) {
-  const [id, setId] = useState(first), m = METRICS[id], t = S.settings, today = V.today, start = firstDate(S, today);
+  const [id, setId] = useState(first), m = METRICS[id], today = V.today, start = firstDate(S, today), at = d => targets(S, d);
   const [len, setLen] = useState(m.line ? 91 : 30), [back, setBack] = useState(0);
-  const all = len === 0, size = all ? diffDays(today, start) + 1 : len, to = addDays(today, -back * size), min = addDays(to, -6), wide = addDays(to, 1 - size), from = [wide > start ? wide : start, min].sort()[0], n = diffDays(to, from) + 1;
+  const all = len === 0, size = all ? diffDays(today, start) + 1 : len, to = addDays(today, -back * size), min = addDays(to, -6), wide = addDays(to, 1 - size), from = [wide > start ? wide : start, min].sort()[0], n = diffDays(to, from) + 1, t = at(to);
+  const moved = (S.settings.past || []).filter(x => x.until > from && x.until <= to && JSON.stringify([m.goal?.(at(addDays(x.until, -1))), m.band?.(at(addDays(x.until, -1)))]) !== JSON.stringify([m.goal?.(at(x.until)), m.band?.(at(x.until))])).at(-1);
   const dates = Array.from({ length: n }, (_, i) => addDays(from, i)), pts = dates.map(d => ({ date: d, v: m.get(d) })).filter(p => isNum(p.v)), full = m.day && pts.length > 1 ? pts.filter(p => p.date !== today) : pts, vals = full.map(p => p.v);
-  const weekBars = n > 62, bars = weekBars ? (() => { const g = new Map(); for (const p of pts) { const k = monday(p.date); g.set(k, [...(g.get(k) || []), p.v]); } return [...g].map(([k, v]) => ({ date: k, span: 7, v: mean(v), dim: !m.hit?.(mean(v), t) })); })() : pts.map(p => ({ ...p, dim: !m.hit?.(p.v, t) }));
-  const goal = m.goal?.(t), show = v => v == null ? '–' : num(v, m.dec), hits = m.hit ? full.filter(p => m.hit(p.v, t)).length : 0;
+  const weekBars = n > 62, bars = weekBars ? (() => { const g = new Map(); for (const p of pts) { const k = monday(p.date); g.set(k, [...(g.get(k) || []), p.v]); } return [...g].map(([k, v]) => ({ date: k, span: 7, v: mean(v), dim: !m.hit?.(mean(v), at(addDays(k, 6))) })); })() : pts.map(p => ({ ...p, dim: !m.hit?.(p.v, at(p.date)) }));
+  const goal = m.goal?.(t), show = v => v == null ? '–' : num(v, m.dec), hits = m.hit ? full.filter(p => m.hit(p.v, at(p.date))).length : 0;
   return html`<${Page} title=${m.name} close=${close} head=${m.name}>
     ${TWIN[id] && html`<div style="margin-bottom:12px"><${Seg} label="Measure" value=${id} options=${TWIN[id]} onPick=${setId} /></div>`}
     <${Seg} label="Period" value=${len} options=${[[7, 'Week'], [30, 'Month'], [91, '3 months'], [0, 'All']]} onPick=${v => { setLen(v); setBack(0); }} />
@@ -91,9 +95,10 @@ export function Metric({ id: first, close }) {
       ${m.line ? html`<span><b>${vals.length ? show(Math.min(...vals)) : '–'}</b><small>lowest</small></span><span><b>${vals.length ? show(Math.max(...vals)) : '–'}</b><small>highest</small></span>`
         : html`<span><b>${hits}<small> / ${full.length}</small></b><small>days at goal</small></span><span><b>${vals.length ? show(Math.max(...vals)) : '–'}</b><small>highest</small></span>`}</div>
     ${(m.note || full.length < pts.length) && html`<p class="foot">${m.note || 'Today is still open, so it is not in the average yet.'}</p>`}
+    ${moved && html`<p class="foot">This target changed on ${fmtDay(moved.until)}. Each day is judged by the target it had.</p>`}
     <${H2}>Every day<//>
     ${pts.length ? html`<div class="card rows">${[...pts].reverse().slice(0, 120).map(p => { const vs = m.line ? versusPlan(S, p.date) : null; return html`<button class="row" type="button" onClick=${() => m.sheet ? open('sheet', m.sheet, { date: p.date }) : (V.date = p.date, V.tab = 'food', close())}>
-      <span class="lab">${relDay(p.date, today)}</span>${vs != null && html`<span class="dim" style="font-size:15px">${signed(vs)} vs plan</span>`}${m.hit?.(p.v, t) && html`<${Icon} n="check" s=${16} c="green" />`}<span class="num">${num(p.v, m.dec)}${m.unit && html`<small class="dim" style="font-size:13px"> ${m.unit}</small>`}</span></button>`; })}</div>`
+      <span class="lab">${relDay(p.date, today)}</span>${vs != null && html`<span class="dim" style="font-size:15px">${signed(vs)} vs plan</span>`}${m.hit?.(p.v, at(p.date)) && html`<${Icon} n="check" s=${16} c="green" />`}<span class="num">${num(p.v, m.dec)}${m.unit && html`<small class="dim" style="font-size:13px"> ${m.unit}</small>`}</span></button>`; })}</div>`
       : html`<${Empty} title="Nothing in this period">Choose a longer period or log a day.<//>`}<//>`;
 }
 
@@ -127,10 +132,10 @@ export function report(n) {
   const out = [`Tracker, ${fmtRange(from, today)} ${today.slice(0, 4)}`,
     `Targets: ${t.kcalLow}-${t.kcalHigh} kcal, ${t.protein} g protein, ${t.steps} steps or ${t.move} kcal Move, ${t.sleep} h sleep, ${t.lifts} lifting and ${t.tennis} tennis a week`,
     [w.now != null && `Weight: 7-day average ${dash(w.now, 1)} kg, start ${dash(w.start, 1)}, goal ${dash(t.goalWeight, 1)}`, waist.now != null && `waist ${dash(waist.now, 1)} cm (start ${dash(waist.start, 1)}, goal ${dash(t.goalWaist, 1)})`, bf.now != null && `body fat ${dash(bf.now, 1)}% (tape)`].filter(Boolean).join('; '), '',
-    'Date | kg | plan | steps | Move | bed-wake | sleep h | kcal | protein g | goals | missed'];
+    'Date | kg | plan | steps | Move | bed-wake | sleep h | kcal | protein g | goals | missed | not tracked'];
   for (let i = 0; i < n; i++) {
     const k = addDays(from, i), d = day(S, k), f = food(S, k), g = goals(S, k), is = logged(S, k);
-    out.push([fmtDay(k), dash(d.weight, 1), dash(expected(S, k), 1), dash(d.steps), dash(d.move), d.bed && d.wake ? `${d.bed}-${d.wake}` : '-', dash(sleepHours(d), 1), dash(f.kcal), dash(f.protein), is ? `${g.filter(x => x.ok).length}/${g.length}` : '-', is ? g.filter(x => !x.ok).map(x => x.name).join('; ') || 'none' : '-'].join(' | '));
+    out.push([fmtDay(k), dash(d.weight, 1), dash(expected(S, k), 1), dash(d.steps), dash(d.move), d.bed && d.wake ? `${d.bed}-${d.wake}` : '-', dash(sleepHours(d), 1), dash(f.kcal), dash(f.protein), is ? `${g.filter(x => x.ok).length}/${g.filter(x => !x.none).length}` : '-', is ? g.filter(x => !x.ok && !x.none).map(x => x.name).join('; ') || 'none' : '-', g.filter(x => x.none).map(x => x.name).join('; ') || 'none'].join(' | '));
     if (d.note) out.push(`  Note: ${d.note.replace(/\s+/g, ' ')}`);
   }
   const names = new Map(S.program.flatMap(d => d.ex.map(e => [e.id, e])));

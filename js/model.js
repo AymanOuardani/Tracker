@@ -39,19 +39,25 @@ export function setScore(h, on, today) {
   return { ...h, score: false, scoreSince: undefined, scored: spans.length ? spans : undefined };
 }
 
-const hitSteps = (S, d) => (d.steps ?? 0) >= S.settings.steps || (d.move ?? 0) >= S.settings.move;
-const hitSleep = (S, d) => { const h = sleepHours(d); return h != null && h >= S.settings.sleep; };
-const hitKcal = (S, d, f) => d.kcalOk === true || (f.kcal != null && f.kcal >= S.settings.kcalLow && f.kcal <= S.settings.kcalHigh);
-const hitProtein = (S, d, f) => d.proteinOk === true || (f.protein != null && f.protein >= S.settings.protein);
+// The targets that were set on that day: changing one never changes how past days were judged
+export function targets(S, date) {
+  const old = S.settings.past?.find(x => date < x.until);
+  return old ? { ...S.settings, ...old } : S.settings;
+}
+const hitSteps = (t, d) => (d.steps ?? 0) >= t.steps || (d.move ?? 0) >= t.move;
+const hitSleep = (t, d) => { const h = sleepHours(d); return h != null && h >= t.sleep; };
+const hitKcal = (t, d, f) => d.kcalOk === true || (f.kcal != null && f.kcal >= t.kcalLow && f.kcal <= t.kcalHigh);
+const hitProtein = (t, d, f) => d.proteinOk === true || (f.protein != null && f.protein >= t.protein);
 
-// The daily goals: four measured ones, then every habit that counts in the score
+// The daily goals: four measured ones, then every habit that counts in the score.
+// none: nothing was entered for it, which is not the same as missing it
 export function goals(S, date) {
-  const d = day(S, date), f = food(S, date);
+  const d = day(S, date), f = food(S, date), t = targets(S, date);
   return [
-    { id: 'steps', name: 'Steps or Move', ok: hitSteps(S, d) },
-    { id: 'sleep', name: 'Sleep', ok: hitSleep(S, d) },
-    { id: 'kcal', name: 'Calories in range', ok: hitKcal(S, d, f) },
-    { id: 'protein', name: 'Protein', ok: hitProtein(S, d, f) },
+    { id: 'steps', name: 'Steps or Move', ok: hitSteps(t, d), none: !isNum(d.steps) && !isNum(d.move) },
+    { id: 'sleep', name: 'Sleep', ok: hitSleep(t, d), none: sleepHours(d) == null },
+    { id: 'kcal', name: 'Calories in range', ok: hitKcal(t, d, f), none: f.kcal == null && !d.kcalOk },
+    { id: 'protein', name: 'Protein', ok: hitProtein(t, d, f), none: f.protein == null && !d.proteinOk },
     ...S.habits.filter(h => counts(h, date)).map(h => ({ id: h.id, name: fullName(h), ok: d.h?.[h.id] === 1 })),
   ];
 }
@@ -63,9 +69,10 @@ export function logged(S, date) {
     || Object.values(d.h || {}).some(v => v === 0 || v === 1);
 }
 
-export function score(S, date) {
-  const g = goals(S, date);
-  return { pts: g.filter(x => x.ok).length, max: g.length, logged: logged(S, date) };
+// open: the day is not over, so everything can still be reached. After that, untracked goals leave the score.
+export function score(S, date, open = false) {
+  const all = goals(S, date), g = open ? all : all.filter(x => !x.none);
+  return { pts: g.filter(x => x.ok).length, max: g.length, none: all.filter(x => x.none).length, logged: g.length > 0 && logged(S, date) };
 }
 
 const PERIOD = { am: 'morning', noon: 'midday', pm: 'evening' };
@@ -92,11 +99,11 @@ export function runs(hits, alt = false) {
 const summary = r => ({ now: (r.at(-1) || r.at(-2) || 0), best: Math.max(0, ...r), run: r });
 
 export function hitOn(S, id, date) {
-  const d = day(S, date);
-  if (id === 'steps') return hitSteps(S, d);
-  if (id === 'sleep') return hitSleep(S, d);
-  if (id === 'kcal') return hitKcal(S, d, food(S, date));
-  if (id === 'protein') return hitProtein(S, d, food(S, date));
+  const d = day(S, date), t = targets(S, date);
+  if (id === 'steps') return hitSteps(t, d);
+  if (id === 'sleep') return hitSleep(t, d);
+  if (id === 'kcal') return hitKcal(t, d, food(S, date));
+  if (id === 'protein') return hitProtein(t, d, food(S, date));
   return d.h?.[id] === 1;
 }
 
@@ -108,13 +115,17 @@ export function streaks(S, today) {
   for (const id of ['steps', 'sleep', 'kcal', 'protein']) out[id] = make(id);
   for (const h of S.habits) {
     if (!h.weekly) { out[h.id] = make(h.id, h.alt); continue; }
-    const goal = weeklyGoal(S, h), w0 = monday(from), nw = diffDays(monday(today), w0) / 7 + 1;
-    out[h.id] = { ...summary(runs(Array.from({ length: nw }, (_, i) => countWeek(S, h.id, addDays(w0, i * 7)) >= goal))), weekly: true };
+    const w0 = monday(from), nw = diffDays(monday(today), w0) / 7 + 1;
+    out[h.id] = { ...summary(runs(Array.from({ length: nw }, (_, i) => { const mon = addDays(w0, i * 7); return countWeek(S, h.id, mon) >= weeklyGoal(S, h, mon); }))), weekly: true };
   }
   return out;
 }
 
-export const weeklyGoal = (S, h) => h.id === 'lift' ? S.settings.lifts : h.id === 'tennis' ? S.settings.tennis : h.perWeek || 1;
+// A week is judged by the targets set on its Sunday
+export function weeklyGoal(S, h, mon) {
+  const t = mon ? targets(S, addDays(mon, 6)) : S.settings;
+  return h.id === 'lift' ? t.lifts : h.id === 'tennis' ? t.tennis : h.perWeek || 1;
+}
 export function countWeek(S, id, mon) {
   let n = 0;
   for (let i = 0; i < 7; i++) if (done(S, addDays(mon, i), id)) n++;
@@ -152,19 +163,31 @@ export function versusPlan(S, date) {
   const w = S.days[date]?.weight, e = expected(S, date);
   return isNum(w) && e != null ? round(w - e, 1) : null;
 }
-export const planTone = d => d == null ? '' : d <= 0 ? 'good' : d <= 0.8 ? 'warn' : 'bad';
+// Below the plan is only good news when the weight is not coming off too fast
+export const planTone = (d, fast) => d == null ? '' : d <= 0 ? fast ? 'warn' : 'good' : d <= 0.8 ? 'warn' : 'bad';
 
-// Straight line through the last three weeks of weigh-ins
-export function forecast(S) {
-  const { list, now } = weightStats(S), goal = S.settings.goalWeight;
-  if (!isNum(goal) || !list.length || now == null || now <= goal) return null;
+// Straight line through the last three weeks of weigh-ins: kg a day
+function slopeOf(list) {
+  if (!list.length) return null;
   const last = list.at(-1).date, use = list.filter(x => x.date > addDays(last, -21));
   if (use.length < 8) return null;
   const xs = use.map(x => diffDays(x.date, last)), ys = use.map(x => x.v), mx = mean(xs), my = mean(ys);
   const slope = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0);
-  if (!(slope < -0.02)) return null;
-  const days = Math.ceil((now - goal) / -slope);
-  return days > 366 ? null : { date: addDays(last, days), perWeek: -slope * 7 };
+  return { slope, last, span: diffDays(last, use[0].date) };
+}
+export function forecast(S) {
+  const { list, now } = weightStats(S), goal = S.settings.goalWeight, s = slopeOf(list);
+  if (!s || !isNum(goal) || now <= goal || !(s.slope < -0.02)) return null;
+  const days = Math.ceil((now - goal) / -s.slope);
+  return days > 366 ? null : { date: addDays(s.last, days), perWeek: -s.slope * 7 };
+}
+// Losing clearly faster than planned, or more than 1% of body weight a week. Needs two weeks of recent weigh-ins.
+export function tooFast(S, today) {
+  const { list, now } = weightStats(S), s = slopeOf(list), plan = S.settings.planRate;
+  if (!s || s.span < 14 || diffDays(today, s.last) > 7) return null;
+  const perWeek = -s.slope * 7;
+  if (plan > 0 && perWeek > plan + 0.1) return { perWeek, plan };
+  return perWeek > now * 0.01 ? { perWeek, plan: null } : null;
 }
 
 // U.S. Navy tape formula for men, in percent
@@ -196,7 +219,7 @@ export function weekly(S, today) {
   for (; mon <= cur; mon = addDays(mon, 7)) {
     const ds = Array.from({ length: 7 }, (_, i) => addDays(mon, i)), end = ds[6];
     const steps = ds.map(d => S.days[d]?.steps).filter(isNum);
-    const sc = ds.filter(d => d <= today).map(d => score(S, d)).filter(s => s.logged);
+    const sc = ds.filter(d => d <= today).map(d => score(S, d, d === today)).filter(s => s.logged);
     const max = sc.reduce((a, s) => a + s.max, 0);
     // Today is still open, so its food only counts when there is no other day yet
     const eaten = k => { const l = ds.map(d => ({ d, v: food(S, d)[k] })).filter(x => isNum(x.v)), full = l.filter(x => x.d !== today); return (full.length ? full : l).map(x => x.v); };

@@ -1,6 +1,6 @@
 // All data lives on this device, in the browser's IndexedDB. The app reads it once at start, works from memory,
 // and writes every change straight away. Nothing is sent anywhere.
-import { SETTINGS, HABITS, FOODS, PROGRAM, PUSH, TAPE, VERSION } from './defaults.js';
+import { SETTINGS, TARGETS, HABITS, FOODS, PROGRAM, PUSH, TAPE, VERSION } from './defaults.js';
 import { indexMeals } from './model.js';
 import { isDate, isNum, uid, monday, todayISO } from './util.js';
 
@@ -187,7 +187,17 @@ export function saveWeek(mon, patch) {
   touch(); bump();
 }
 export function save(k, value) { S[k] = value; touch(); saveKV(k); bump(); }
-export const saveSettings = patch => save('settings', { ...S.settings, ...patch });
+export function saveSettings(patch) {
+  const old = S.settings, next = { ...old, ...patch };
+  // New targets count from today. The ones they replace stay with the days before it.
+  if (!S.fresh && TARGETS.some(k => next[k] !== old[k])) {
+    const today = todayISO(old.dayStart), past = [...(old.past || [])];
+    if (past.at(-1)?.until !== today) past.push({ until: today, ...Object.fromEntries(TARGETS.map(k => [k, old[k]])) });
+    if (TARGETS.every(k => past.at(-1)[k] === next[k])) past.pop();       // changed back on the same day
+    next.past = past;
+  }
+  save('settings', next);
+}
 export const saveMeta = patch => save('meta', { ...S.meta, ...patch });
 
 // A meal being typed survives the app being closed by iOS while you look up its calories
@@ -300,7 +310,8 @@ export async function replaceAll({ data, photos = [] }) {
   const settings = { ...copy(SETTINGS) };
   for (const [k, v] of Object.entries(data.settings || {})) {
     if (!(k in SETTINGS)) continue;
-    if (k === 'start' || k === 'planStart') { if (isDate(v)) settings[k] = v; } else if (isNum(v)) settings[k] = v;
+    if (k === 'past') settings.past = Array.isArray(v) ? v.filter(x => x && isDate(x.until) && TARGETS.every(t => isNum(x[t]))).sort((a, b) => a.until < b.until ? -1 : 1) : [];
+    else if (k === 'start' || k === 'planStart') { if (isDate(v)) settings[k] = v; } else if (isNum(v)) settings[k] = v;
   }
   settings.start = settings.start ? monday(settings.start) : monday(todayISO(settings.dayStart));
   put({

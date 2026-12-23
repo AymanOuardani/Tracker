@@ -14,7 +14,7 @@ const MEASURED = () => { const t = S.settings; return [
 const days = n => n === 1 ? 'day' : 'days';
 
 function Tile({ x, s, name }) {
-  const last = x.weekly ? Array.from({ length: 7 }, (_, i) => countWeek(S, x.id, addDays(monday(V.today), (i - 6) * 7)) >= weeklyGoal(S, x))
+  const last = x.weekly ? Array.from({ length: 7 }, (_, i) => countWeek(S, x.id, addDays(monday(V.today), (i - 6) * 7)) >= weeklyGoal(S, x, addDays(monday(V.today), (i - 6) * 7)))
     : Array.from({ length: 7 }, (_, i) => hitOn(S, x.id, addDays(V.today, i - 6)));
   const unit = x.weekly ? (s.now === 1 ? 'week' : 'weeks') : days(s.now);
   return html`<button class="tile streak" type="button" onClick=${() => open('page', Detail, { x: { ...x, name } })}>

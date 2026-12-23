@@ -2,9 +2,9 @@
 import { html, useEffect, useRef, useState } from './vendor.js';
 import { S, deleteMeal, putPhoto, readPhoto, save, saveDraft, saveMeal } from './store.js';
 import { V, goDate, open, toast } from './nav.js';
-import { Bar, Chev, Empty, foodIcon, H2, Icon, Meter, NumIn, Page, Pic, Seg, Sheet, Switch } from './ui.js';
+import { Bar, Chev, Empty, foodIcon, H2, Icon, Meter, NumIn, Page, Pic, Seg, Sheet, Switch, Tick } from './ui.js';
 import { copyText, preparePhoto, preview } from './platform.js';
-import { day, food } from './model.js';
+import { day, food, targets } from './model.js';
 import { addDays, fmtDay, fmtMonth, isNum, norm, nowHM, num, relDay, round, toNum, uid } from './util.js';
 
 const grams = p => isNum(p) ? `${num(p, Number.isInteger(p) ? 0 : 1)} g` : '';
@@ -16,7 +16,7 @@ export function addUsual(f, date = V.date) {
 }
 
 export function Food() {
-  const date = V.date, t = S.settings, f = food(S, date), d = day(S, date), k = f.kcal ?? 0, p = f.protein ?? 0;
+  const date = V.date, t = targets(S, date), f = food(S, date), d = day(S, date), k = f.kcal ?? 0, p = f.protein ?? 0;
   const color = k > t.kcalHigh ? 'var(--red)' : k >= t.kcalLow ? 'var(--green)' : 'var(--orange)', max = Math.max(t.kcalHigh * 1.12, k);
   const add = () => open('sheet', Meal, { date });
   return html`<${Bar} title="Food" right=${html`<button class="round go" type="button" aria-label="Add a meal" onClick=${add}><${Icon} n="plus" /></button>`} />
@@ -39,10 +39,32 @@ export function Food() {
 
     <${H2}>${relDay(date, V.today) === 'Today' ? 'Eaten today' : 'Eaten'}<//>
     ${f.list.length > 0 && html`<div class="card rows">${f.list.map(m => html`<${Eaten} key=${m.id} m=${m} />`)}</div>`}
-    <button class="btn" style=${f.list.length ? 'margin-top:12px' : ''} type="button" onClick=${add}><${Icon} n="plus" s=${18} />Add a meal</button>
+    <div class="fields" style=${f.list.length ? 'margin-top:12px' : ''}><button class="btn" type="button" onClick=${add}><${Icon} n="plus" s=${18} />Add a meal</button>
+      <button class="btn" type="button" onClick=${() => open('sheet', CopyMeals, { date })}><${Icon} n="copy" s=${18} />Copy meals</button></div>
 
     <${Past} />
   </main>`;
+}
+
+// Logs meals of another day again, one or several at a time
+function CopyMeals({ date, close }) {
+  const of = d => S.byDate.get(d).filter(m => isNum(m.kcal) || isNum(m.protein));
+  const days = [...S.byDate.keys()].filter(d => d && d !== date && d <= V.today && of(d).length).sort().reverse().slice(0, 14);
+  const [d, go] = useState(days[0]), list = d ? of(d) : [], [sel, setSel] = useState(() => new Set(list.length === 1 ? [list[0].id] : [])), on = list.filter(m => sel.has(m.id));
+  const pick = x => { go(x); const l = of(x); setSel(new Set(l.length === 1 ? [l[0].id] : [])); };
+  const flip = id => { const n = new Set(sel); n.has(id) ? n.delete(id) : n.add(id); setSel(n); };
+  const name = m => m.src === 'excel' ? 'Day total' : m.name, sum = k => on.reduce((a, m) => a + (m[k] || 0), 0);
+  const done = () => {
+    const at = Date.now(), ids = on.map((m, i) => saveMeal({ at: at + i, date, time: m.time, name: name(m), kcal: m.kcal, protein: m.protein, photo: m.photo, food: m.food }).id);
+    close(); toast(ids.length === 1 ? 'Meal copied' : `${ids.length} meals copied`, 'Undo', () => ids.forEach(id => deleteMeal(id)));
+  };
+  return html`<${Sheet} tall title="Copy meals" close=${close} off=${!on.length} done=${done}>
+    ${!days.length ? html`<${Empty} title="Nothing to copy yet">Meals you log on other days show up here.<//>` : html`
+    <div class="hs" style="gap:8px;margin-bottom:12px">${days.map(x => html`<button key=${x} class=${'chip nowrap' + (x === d ? ' on' : '')} style="flex:none" type="button" aria-pressed=${x === d} onClick=${() => pick(x)}>${relDay(x, V.today)}</button>`)}</div>
+    <div class="card">${list.map(m => html`<button key=${m.id} class=${'row' + (sel.has(m.id) ? ' on' : '')} style="padding:10px 16px 10px 12px" type="button" aria-pressed=${sel.has(m.id)} onClick=${() => flip(m.id)}>
+      <${Pic} id=${m.photo} cls="thumb" icon=${foodIcon(m.name)} s=${22} /><span class="lab"><b>${name(m)}</b><small>${facts(m)}</small></span><${Tick} /></button>`)}</div>
+    ${list.length > 1 && html`<button class="btn sub" type="button" onClick=${() => setSel(new Set(on.length === list.length ? [] : list.map(m => m.id)))}>${on.length === list.length ? 'Select none' : 'Select all'}</button>`}
+    <p class="foot" style="text-align:center">${on.length ? `Adds ${facts({ kcal: sum('kcal'), protein: round(sum('protein'), 1) })} to ${relDay(date, V.today).replace(/^(Today|Yesterday)$/, x => x.toLowerCase())}` : 'Choose what you ate again'}</p>`}<//>`;
 }
 
 const Eaten = ({ m }) => html`<button class="row" style="padding:10px 16px 10px 12px" type="button" onClick=${() => open('sheet', Meal, { meal: m })}>

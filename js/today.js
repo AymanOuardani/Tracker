@@ -4,16 +4,16 @@ import { S, saveMeta, setDay, toggleHabit } from './store.js';
 import { V, goDate, goTab, open } from './nav.js';
 import { Bar, Chev, Dial, Dots, H2, Icon, Meter, NumIn, Ring, Sheet, Spark, Tick } from './ui.js';
 import { GROUPS } from './defaults.js';
-import { active, counts, countWeek, day, done, expected, firstDate, food, goals, planFor, planTone, pushPlan, score, sleepHours, sleepMinutes, versusPlan, weeklyGoal, weights } from './model.js';
+import { active, counts, countWeek, day, done, expected, firstDate, food, goals, planFor, planTone, pushPlan, score, sleepHours, sleepMinutes, targets, tooFast, versusPlan, weeklyGoal, weights } from './model.js';
 import { addDays, dayNum, diffDays, durText, fmtDay, fmtLong, isNum, monday, num, relDay, signed, sleepMin, WD } from './util.js';
 import { Settings } from './settings.js';
 import { Workout } from './training.js';
-import { CheckIn } from './progress.js';
+import { CheckIn, fastText, Metric } from './progress.js';
 
 let shown = false;                                     // the ring fills once, when the app opens
 
 export function Today({ streak }) {
-  const date = V.date, today = V.today, d = day(S, date), f = food(S, date), t = S.settings, sc = score(S, date);
+  const date = V.date, today = V.today, d = day(S, date), f = food(S, date), t = targets(S, date), sc = score(S, date, date === today);
   const [grown, grow] = useState(shown);
   useEffect(() => { shown = true; const a = requestAnimationFrame(() => requestAnimationFrame(() => grow(true))); return () => cancelAnimationFrame(a); }, []);
   const title = relDay(date, today), isToday = date === today;
@@ -25,7 +25,7 @@ export function Today({ streak }) {
   <main class="screen">
     <div class="head"><p class="over">${isToday || title === 'Yesterday' ? fmtLong(date) : ' '}</p><h1>${title}</h1></div>
     <${Week} />
-    ${isToday && html`<${Nudge} />`}
+    ${isToday && html`<${Fast} /><${Nudge} />`}
     <section class="card hero">
       <button class="big" type="button" aria-label=${`Calories: ${eaten ?? 0} of ${t.kcalLow} to ${t.kcalHigh}. Open food`} onClick=${() => goTab('food')}>
         <${Ring} size=${132} w=${15} value=${grown ? (d.kcalOk && eaten == null ? 1 : (eaten || 0) / t.kcalHigh) : 0} color=${color} band=${[t.kcalLow / t.kcalHigh, 1]} />
@@ -44,7 +44,7 @@ export function Today({ streak }) {
       <button class="tile" type="button" onClick=${() => open('sheet', Weight, { date })}>
         <span class="k c-purple"><${Icon} n="scales" s=${18} />Weight</span>
         <span class="v">${isNum(d.weight) ? html`${num(d.weight, 1)}<small>kg</small>` : '–'}</span>
-        <span class="f">${vs != null ? html`<span class=${planTone(vs)}>${signed(vs)}</span> vs plan` : isNum(d.weight) ? ' ' : expected(S, date) != null ? `Plan ${num(expected(S, date), 1)} kg` : 'Not weighed'}</span>
+        <span class="f">${vs != null ? html`<span class=${planTone(vs, isToday && tooFast(S, today))}>${signed(vs)}</span> vs plan` : isNum(d.weight) ? ' ' : expected(S, date) != null ? `Plan ${num(expected(S, date), 1)} kg` : 'Not weighed'}</span>
         ${isNum(d.weight) ? html`<${Spark} values=${ws} color="var(--purple)" />` : html`<span class="plus"><${Icon} n="plus" s=${18} /></span>`}</button>
       <button class="tile" type="button" onClick=${() => open('sheet', Sleep, { date })}>
         <span class="k c-indigo"><${Icon} n="moon-stars" s=${18} />Sleep</span>
@@ -73,9 +73,17 @@ function Week() {
   const n = Math.min(60, diffDays(cur, first) / 7 + 1), start = addDays(cur, -7 * (n - 1)), at = Math.max(0, diffDays(monday(V.date), start) / 7);
   useLayoutEffect(() => { ref.current.scrollLeft = at * ref.current.clientWidth; }, [at, n]);
   return html`<div class="week" ref=${ref}>${Array.from({ length: n }, (_, w) => html`<div key=${w}>${WD.map((name, i) => {
-    const d = addDays(start, w * 7 + i), s = d <= V.today ? score(S, d) : null;
+    const d = addDays(start, w * 7 + i), s = d <= V.today ? score(S, d, d === V.today) : null;
     return html`<button type="button" class=${d === V.today ? 'now' : ''} disabled=${d > V.today} aria-pressed=${d === V.date} aria-label=${fmtDay(d) + (s ? `, ${s.pts} of ${s.max} goals` : '')} onClick=${() => goDate(d)}>
       <span>${name[0]}</span><span class="r"><${Ring} size=${38} w=${4} value=${s && s.logged ? s.pts / s.max : 0} color="var(--green)" />${dayNum(d)}</span></button>`; })}</div>`)}</div>`;
+}
+
+// Weight coming off too fast. Hidden for a week once read.
+function Fast() {
+  const now = V.today, fast = tooFast(S, now);
+  if (!fast || (S.meta.fast && diffDays(now, S.meta.fast) < 7)) return null;
+  return html`<div class="card nudge"><span class="grow">${fastText(fast)}</span><button type="button" onClick=${() => open('page', Metric, { id: 'weight' })}>Weight</button>
+    <button class="x" type="button" aria-label="Hide for a week" onClick=${() => saveMeta({ fast: now })}><${Icon} n="x" s=${16} /></button></div>`;
 }
 
 // One quiet line: the tape on Mondays, or something missing yesterday that is easy to add the morning after
@@ -99,7 +107,7 @@ function Habit({ h, date, run }) {
   const on = done(S, date, h.id), plan = h.id === 'lift' ? planFor(S, date) : null;
   let sub = h.sub;
   if (h.id === 'push') sub = pushPlan(S, date)?.text;
-  else if (h.weekly) sub = `${countWeek(S, h.id, monday(date))} of ${weeklyGoal(S, h)} this week`;
+  else if (h.weekly) sub = `${countWeek(S, h.id, monday(date))} of ${weeklyGoal(S, h, monday(date))} this week`;
   else if (h.alt) sub = !on && done(S, addDays(date, -1), h.id) ? 'Rest night, done yesterday' : 'Every other night';
   // A switch inside the label gives the tap a light haptic on iPhone
   return html`<label class=${'row ic' + (on ? ' on' : '')}><input class="sr" type="checkbox" switch checked=${on} onChange=${() => toggleHabit(date, h.id)} />
@@ -118,10 +126,12 @@ function Note({ date, text }) {
 // ---------- Sheets ----------
 
 export function Goals({ date, close }) {
-  const g = goals(S, date), t = S.settings, rest = [...new Set(S.habits.filter(h => active(h, date) && !counts(h, date)).map(h => h.name))];
+  const all = goals(S, date), past = date < V.today, g = past ? all.filter(x => !x.none) : all, none = past ? all.filter(x => x.none) : [], t = targets(S, date), rest = [...new Set(S.habits.filter(h => active(h, date) && !counts(h, date)).map(h => h.name))];
   const aim = { steps: `${num(t.steps)} steps or ${num(t.move)} kcal`, sleep: `${t.sleep} h or more`, kcal: `${num(t.kcalLow)} to ${num(t.kcalHigh)} kcal`, protein: `${num(t.protein)} g or more` };
   return html`<${Sheet} title=${`${g.filter(x => x.ok).length} of ${g.length} goals`} close=${close}>
-    <div class="card">${g.map(x => html`<div class=${'row' + (x.ok ? ' on' : '')}><span class="lab"><b>${x.name}</b>${aim[x.id] && html`<small>${aim[x.id]}</small>`}</span><${Tick} /></div>`)}</div>
+    <div class="card">${g.map(x => html`<div class=${'row' + (x.ok ? ' on' : '')}><span class="lab"><b>${x.name}</b>${aim[x.id] && html`<small>${aim[x.id]}</small>`}</span><${Tick} /></div>`)}
+      ${none.map(x => html`<div class="row none"><span class="lab"><b>${x.name}</b><small>${aim[x.id]}</small></span><span class="dim">Not tracked</span></div>`)}</div>
+    ${none.length > 0 && html`<p class="foot">Goals you did not track don’t lower the score. You can still fill them in.</p>`}
     ${rest.length > 0 && html`<p class="foot">Tracked without counting here: ${rest.join(', ').toLowerCase()}. Change this in Settings, Daily habits.</p>`}<//>`;
 }
 

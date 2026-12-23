@@ -25,6 +25,7 @@ export function Settings({ close }) {
       <${Num} k="kcalHigh" name="Calories, to" unit="kcal" min=${1500} max=${7000} onSave=${v => v != null && saveSettings({ kcalHigh: v, kcalLow: Math.min(v, t.kcalLow) })} />
       <${Num} k="protein" name="Protein" unit="g" min=${20} max=${400} /><${Num} k="steps" name="Steps" unit="" min=${500} max=${100000} /><${Num} k="move" name="Move" note="Counts when the steps goal is missed" unit="kcal" min=${50} max=${5000} /><${Num} k="sleep" name="Sleep" unit="h" dec=${1} min=${4} max=${12} /></div>
     <${H2}>Weekly targets<//><div class="card"><${Num} k="lifts" name="Lifting sessions" unit="" min=${1} max=${7} /><${Num} k="tennis" name="Tennis sessions" unit="" min=${1} max=${7} /></div>
+    <p class="foot">New targets count from today. Past days keep the targets they had.</p>
     <${H2}>Goal and plan<//><div class="card">
       <${Num} k="goalWeight" name="Goal weight" unit="kg" dec=${1} min=${40} max=${250} onSave=${v => saveSettings({ goalWeight: v })} /><${Num} k="goalWaist" name="Goal waist" unit="cm" dec=${1} min=${40} max=${200} onSave=${v => saveSettings({ goalWaist: v })} />
       <${Num} k="goalBF" name="Goal body fat" unit="%" dec=${1} min=${6} max=${50} onSave=${v => saveSettings({ goalBF: v })} /><${Num} k="height" name="Height" unit="cm" dec=${1} min=${120} max=${230} />
