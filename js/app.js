@@ -66,6 +66,8 @@ addEventListener('resize', fit);
 // iOS can leave fixed bars shifted after the keyboard closes; a scroll to the same place settles them
 addEventListener('focusout', () => setTimeout(() => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) { scrollTo(scrollX, scrollY); fit(); } }, 80));
 addEventListener('focusin', e => { if (e.target.closest?.('.sheet, .page') && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) setTimeout(() => e.target.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), 340); });
+// Safari can ignore the no-zoom setting in index.html, so the pinch itself is cancelled too
+for (const e of ['gesturestart', 'gesturechange']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
 document.addEventListener('touchstart', () => {}, { passive: true });          // lets :active styles work on iOS
 addEventListener('keydown', e => { if (e.key === 'Escape') { const x = V.stack.filter(s => !s.out).at(-1); if (x && !V.alert) close(x.id); } });
 
