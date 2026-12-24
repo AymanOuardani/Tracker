@@ -131,7 +131,8 @@ export async function boot() {
   }
   await load();
   S.ready = true; bump();
-  setTimeout(() => sweepPhotos().catch(() => {}), 4000);
+  // Photos nothing used when the app was opened go a little later. What is deleted from now on stays until the next start, so Undo has its photo.
+  unusedPhotos().then(old => setTimeout(() => { if (!imports) dropPhotos(old).catch(() => {}); }, 4000)).catch(() => {});
 }
 function localOK() { try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return true; } catch { return false; } }
 
@@ -224,13 +225,17 @@ export async function photoURL(id, size = 'thumbs') {
 export const cachedURL = (id, size = 'thumbs') => urls.get(size + id) || null;
 
 const usedPhotos = () => new Set([...Object.values(S.meals), ...S.foods, S.draft || {}].map(x => x.photo).filter(Boolean));
-async function sweepPhotos() {
-  if (S.storage !== 'idb') return;
+let imports = 0;                                         // an import can bring back a photo that was unused before it
+async function unusedPhotos() {
+  if (S.storage !== 'idb') return [];
   const used = usedPhotos();
   const keys = await tx(['photos'], 'readonly', t => { const r = t.objectStore('photos').getAllKeys(); return () => r.result; });
-  const old = keys.filter(k => !used.has(k));
+  return keys.filter(k => !used.has(k));
+}
+async function dropPhotos(old) {
   if (old.length) await tx(['photos', 'thumbs'], 'readwrite', t => old.forEach(k => { t.objectStore('photos').delete(k); t.objectStore('thumbs').delete(k); }));
 }
+const sweepPhotos = async () => dropPhotos(await unusedPhotos());
 
 // ---------- Backup: a JSON array, one record a line ----------
 
@@ -306,6 +311,7 @@ export async function keepPhotos(photos) {
 
 // Replaces everything in the app. Returns an undo.
 export async function replaceAll({ data, photos = [] }) {
+  imports++;
   const before = copy(Object.fromEntries([...KV, ...TABLES].map(k => [k, S[k]]))), wasFresh = S.fresh;
   try { await keepPhotos(photos); } catch { sweepPhotos().catch(() => {}); throw new Error('The photos do not fit in the free storage of this device. Nothing was changed.'); }
   const settings = { ...copy(SETTINGS) };
