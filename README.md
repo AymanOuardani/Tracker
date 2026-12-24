@@ -21,3 +21,5 @@ There is no build step: the files here are the app. After a change, run `node to
 | `sw.js` | The offline copy |
 
 Open-source parts and their licences are listed in `LICENSES.txt`.
+
+The design follows Apple's Human Interface Guidelines. It uses the iPhone's own system font, contains no Apple logos or icons, and is not made by or affiliated with Apple.

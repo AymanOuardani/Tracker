@@ -73,9 +73,9 @@ export function Chart({ from, to, height = 200, lines = [], bars, refs = [], ban
   return html`<div class="chart" ref=${ref}>
     <svg height=${H} viewBox=${`0 0 ${w} ${H}`} role="img" aria-label=${label} onPointerDown=${e => { touch(e); e.currentTarget.setPointerCapture?.(e.pointerId); }} onPointerMove=${e => (e.buttons || e.pointerType === 'mouse') && touch(e)}
       onPointerLeave=${e => e.pointerType === 'mouse' && pick(null)}>
-      ${band && html`<rect x="0" y=${Y(band.b)} width=${W} height=${Y(band.a) - Y(band.b)} fill="var(--band)" />`}
+      ${band && html`<rect x="0" y=${Y(band.b)} width=${W} height=${Y(band.a) - Y(band.b)} fill="var(--fill3)" />`}
       ${ticks.map(t => html`<g><line x1="0" x2=${W} y1=${Y(t)} y2=${Y(t)} stroke="var(--grid)" stroke-width="1" /><text x=${W + 7} y=${Y(t) + 4}>${short(t)}</text></g>`)}
-      ${xLabels(from, n, slot).map(([i, t]) => html`<text x=${(i + .5) * slot} y=${H - 5} text-anchor="middle">${t}</text>`)}
+      ${xLabels(from, n, slot).map(([i, t]) => html`<line x1=${(i + .5) * slot} x2=${(i + .5) * slot} y1=${top} y2=${base} stroke="var(--grid)" stroke-width="1" stroke-dasharray="2 3" /><text x=${(i + .5) * slot} y=${H - 5} text-anchor="middle">${t}</text>`)}
       ${B.map(p => html`<path d=${bar(p)} fill=${bars.color} opacity=${sel === p.date ? 1 : p.dim ? .38 : sel ? .8 : 1} />`)}
       ${refs.map(r => html`<line x1="0" x2=${W} y1=${Y(r.v)} y2=${Y(r.v)} stroke="var(--t2)" stroke-width="1.5" stroke-dasharray="6 4" />`)}
       ${sel && html`<line x1=${mid(sel)} x2=${mid(sel)} y1=${top - 6} y2=${base} stroke="var(--t3)" stroke-width="1" />`}
@@ -88,7 +88,7 @@ export function Chart({ from, to, height = 200, lines = [], bars, refs = [], ban
       ${sel && L.filter(l => !l.dash).map(l => { const p = l.pts.find(q => q.date === sel); return p && html`<circle cx=${X(sel)} cy=${Y(p.v)} r="5" fill=${l.color} stroke="var(--t1)" stroke-width="2" />`; })}
       ${refs.filter(r => r.label).map(r => html`<text class="ref" x="2" y=${Y(r.v) - 6}>${r.label}</text>`)}
     </svg>
-    ${sel && html`<div class="tip" style=${{ left: clamp(mid(sel), 62, Math.max(62, w - 66)) + 'px' }}>${span ? fmtRange(sel, addDays(sel, span - 1)) : fmtDay(sel)}
+    ${sel && html`<div class="callout" style=${{ left: clamp(mid(sel), 62, Math.max(62, w - 66)) + 'px' }}>${span ? fmtRange(sel, addDays(sel, span - 1)) : fmtDay(sel)}
       ${rows.map(r => html`<div><i style=${{ background: r.color }} /><b>${say(r.v)}</b> ${rows.length > 1 ? r.name : ''}</div>`)}</div>`}
   </div>`;
 }

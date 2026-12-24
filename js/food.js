@@ -2,10 +2,10 @@
 import { html, useEffect, useRef, useState } from './vendor.js';
 import { S, deleteMeal, putPhoto, readPhoto, save, saveDraft, saveMeal } from './store.js';
 import { V, goDate, open, toast } from './nav.js';
-import { Bar, Chev, Empty, foodIcon, H2, Icon, Meter, NumIn, Page, Pic, Seg, Sheet, Switch, Tick } from './ui.js';
+import { Bar, Chev, Count, Empty, foodIcon, H2, Head, Icon, Meter, NumIn, Page, Pic, Seg, Sheet, Swipe, Switch, Tick } from './ui.js';
 import { copyText, preparePhoto, preview } from './platform.js';
 import { day, food, targets } from './model.js';
-import { addDays, fmtDay, fmtMonth, isNum, norm, nowHM, num, relDay, round, toNum, uid } from './util.js';
+import { addDays, fmtDay, fmtLong, fmtMonth, isNum, norm, nowHM, num, relDay, round, toNum, uid } from './util.js';
 
 const grams = p => isNum(p) ? `${num(p, Number.isInteger(p) ? 0 : 1)} g` : '';
 export const facts = m => [isNum(m.kcal) && `${num(m.kcal)} kcal`, isNum(m.protein) && `${grams(m.protein)} protein`].filter(Boolean).join(' · ');
@@ -17,29 +17,29 @@ export function addUsual(f, date = V.date) {
 
 export function Food() {
   const date = V.date, t = targets(S, date), f = food(S, date), d = day(S, date), k = f.kcal ?? 0, p = f.protein ?? 0;
-  const color = k >= t.kcalLow && k <= t.kcalHigh ? 'var(--ringgreen)' : 'var(--ringorange)', max = Math.max(t.kcalHigh * 1.12, k);
+  const ok = k >= t.kcalLow && k <= t.kcalHigh, max = Math.max(t.kcalHigh * 1.12, k), rel = relDay(date, V.today);
   const add = () => open('sheet', Meal, { date });
-  return html`<${Bar} title="Food" right=${html`<button class="round go" type="button" aria-label="Add a meal" onClick=${add}><${Icon} n="plus" /></button>`} />
-  <main class="screen"><div class="head"><div class="daynav"><button type="button" aria-label="Day before" onClick=${() => goDate(addDays(date, -1))}><${Icon} n="caret-left" s=${18} /></button>
-      <span>${relDay(date, V.today) === fmtDay(date) ? fmtDay(date) : `${relDay(date, V.today)}, ${fmtDay(date)}`}</span><button type="button" aria-label="Day after" disabled=${date >= V.today} onClick=${() => goDate(addDays(date, 1))}><${Icon} n="caret-right" s=${18} /></button></div><h1>Food</h1></div>
+  return html`<${Bar} title="Food" right=${html`<div class="group"><button type="button" aria-label="Day before" onClick=${() => goDate(addDays(date, -1))}><${Icon} n="caret-left" s=${19} /></button>
+      <button type="button" aria-label="Day after" disabled=${date >= V.today} onClick=${() => goDate(addDays(date, 1))}><${Icon} n="caret-right" s=${19} /></button></div><button class="round go" type="button" aria-label="Add a meal" onClick=${add}><${Icon} n="plus" /></button>`} />
+  <main class="screen"><${Head} title="Food" sub=${rel === fmtDay(date) ? fmtLong(date) : `${rel}, ${fmtDay(date)}`} />
 
     <section class="card pad">
-      <div class="sumrow"><div><div class="l c-orange">Calories</div><div class="n">${f.kcal == null && d.kcalOk ? '✓' : num(k)}<small>kcal</small></div></div>
-        <div class="r"><b class=${k >= t.kcalLow && k <= t.kcalHigh ? 'good' : ''}>${f.kcal == null && d.kcalOk ? 'On target' : k > t.kcalHigh ? `${num(k - t.kcalHigh)} over` : k >= t.kcalLow ? 'On target' : `${num(t.kcalLow - k)} to go`}</b>${num(t.kcalLow)} to ${num(t.kcalHigh)}</div></div>
-      <${Meter} value=${k} max=${max} color=${color} band=${[t.kcalLow, t.kcalHigh]} />
-      <div class="sumrow sm" style="margin-top:18px"><div><div class="l c-cyan">Protein</div><div class="n">${f.protein == null && d.proteinOk ? '✓' : num(p, Number.isInteger(p) ? 0 : 1)}<small>g</small></div></div>
+      <div class=${'sumrow c-' + (ok ? 'green' : 'orange')}><div><div class="l">Calories</div><div class="n">${f.kcal == null && d.kcalOk ? 'Done' : html`<${Count} value=${k} /><small class="u">kcal</small>`}</div></div>
+        <div class="r"><b class=${ok ? 'good' : ''}>${f.kcal == null && d.kcalOk ? 'On target' : k > t.kcalHigh ? `${num(k - t.kcalHigh)} over` : k >= t.kcalLow ? 'On target' : `${num(t.kcalLow - k)} to go`}</b>${num(t.kcalLow)} to ${num(t.kcalHigh)}</div></div>
+      <div class=${'c-' + (ok ? 'green' : 'orange')}><${Meter} value=${k} max=${max} band=${[t.kcalLow, t.kcalHigh]} /></div>
+      <div class="sumrow sm c-cyan" style="margin-top:18px"><div><div class="l">Protein</div><div class="n">${f.protein == null && d.proteinOk ? 'Done' : html`<${Count} value=${p} dec=${Number.isInteger(p) ? 0 : 1} /><small class="u">g</small>`}</div></div>
         <div class="r"><b class=${p >= t.protein ? 'good' : ''}>${p >= t.protein || (f.protein == null && d.proteinOk) ? 'Goal reached' : `${num(Math.ceil(t.protein - p))} g to go`}</b>Goal ${num(t.protein)} g</div></div>
-      <${Meter} value=${p} max=${t.protein} color="var(--cyan)" />
+      <div class="c-cyan"><${Meter} value=${p} max=${t.protein} /></div>
     </section>
 
     <${H2} side=${html`<button class="link" type="button" onClick=${() => open('page', Usuals)}>Edit</button>`}>Usuals<//>
     ${S.foods.length ? html`<div class="hs">${S.foods.map(x => html`<button class="usual" key=${x.id} type="button" aria-label=${`Add ${x.name}, ${facts(x)}`} onClick=${() => addUsual(x)}>
-      <${Pic} id=${x.photo} icon=${foodIcon(x.name)} /><span class="add"><${Icon} n="plus" s=${15} /></span><span class="tx"><b>${x.name}</b><small>${num(x.kcal)} kcal · ${grams(x.protein) || '0 g'}</small></span></button>`)}</div>`
+      <${Pic} id=${x.photo} icon=${foodIcon(x.name)} /><span class="add"><${Icon} n="plus" s=${16} /></span><span class="tx"><b>${x.name}</b><small>${num(x.kcal)}<span class="u">kcal</span></small></span></button>`)}</div>`
     : html`<${Empty} title="No usuals yet">Add the things you eat often, then log them with one tap.<//>`}
 
-    <${H2}>${relDay(date, V.today) === 'Today' ? 'Eaten today' : 'Eaten'}<//>
-    ${f.list.length > 0 && html`<div class="card rows">${f.list.map(m => html`<${Eaten} key=${m.id} m=${m} />`)}</div>`}
-    <div class="fields" style=${f.list.length ? 'margin-top:12px' : ''}><button class="btn" type="button" onClick=${add}><${Icon} n="plus" s=${18} />Add a meal</button>
+    <${H2}>${rel === 'Today' ? 'Eaten today' : 'Eaten'}<//>
+    ${f.list.length > 0 && html`<div class="card rows">${f.list.map(m => html`<${Swipe} key=${m.id} onDelete=${() => remove(m)}><${Eaten} m=${m} /><//>`)}</div>`}
+    <div class="fields" style=${f.list.length ? 'margin-top:10px' : ''}><button class="btn" type="button" onClick=${add}><${Icon} n="plus" s=${18} />Add a meal</button>
       <button class="btn" type="button" onClick=${() => open('sheet', CopyMeals, { date })}><${Icon} n="copy" s=${18} />Copy meals</button></div>
 
     <${Past} />
@@ -61,16 +61,17 @@ function CopyMeals({ date, close }) {
   return html`<${Sheet} tall title="Copy meals" close=${close} off=${!on.length} done=${done}>
     ${!days.length ? html`<${Empty} title="Nothing to copy yet">Meals you log on other days show up here.<//>` : html`
     <div class="hs" style="gap:8px;margin-bottom:12px">${days.map(x => html`<button key=${x} class=${'chip nowrap' + (x === d ? ' on' : '')} style="flex:none" type="button" aria-pressed=${x === d} onClick=${() => pick(x)}>${relDay(x, V.today)}</button>`)}</div>
-    <div class="card">${list.map(m => html`<button key=${m.id} class=${'row' + (sel.has(m.id) ? ' on' : '')} style="padding:10px 16px 10px 12px" type="button" aria-pressed=${sel.has(m.id)} onClick=${() => flip(m.id)}>
+    <div class="card">${list.map(m => html`<button key=${m.id} class=${'row th' + (sel.has(m.id) ? ' on' : '')} style="padding-left:14px" type="button" aria-pressed=${sel.has(m.id)} onClick=${() => flip(m.id)}>
       <${Pic} id=${m.photo} cls="thumb" icon=${foodIcon(m.name)} s=${22} /><span class="lab"><b>${name(m)}</b><small>${facts(m)}</small></span><${Tick} /></button>`)}</div>
     ${list.length > 1 && html`<button class="btn sub" type="button" onClick=${() => setSel(new Set(on.length === list.length ? [] : list.map(m => m.id)))}>${on.length === list.length ? 'Select none' : 'Select all'}</button>`}
     <p class="foot" style="text-align:center">${on.length ? `Adds ${facts({ kcal: sum('kcal'), protein: round(sum('protein'), 1) })} to ${relDay(date, V.today).replace(/^(Today|Yesterday)$/, x => x.toLowerCase())}` : 'Choose what you ate again'}</p>`}<//>`;
 }
 
-const Eaten = ({ m }) => html`<button class="row" style="padding:10px 16px 10px 12px" type="button" onClick=${() => open('sheet', Meal, { meal: m })}>
+const remove = m => { const undo = deleteMeal(m.id); toast('Meal deleted', 'Undo', undo); };
+const Eaten = ({ m }) => html`<button class="row th" style="padding-left:14px" type="button" onClick=${() => open('sheet', Meal, { meal: m })}>
   <${Pic} id=${m.photo} cls="thumb" icon=${m.src === 'excel' && !m.photo ? 'file-xls' : foodIcon(m.name)} s=${22} />
   <span class="lab"><b>${m.name}</b><small>${[m.time, isNum(m.protein) && `${grams(m.protein)} protein`, m.note].filter(Boolean).join(' · ') || (isNum(m.kcal) ? '' : 'No calories entered')}</small></span>
-  <span class="num nowrap">${isNum(m.kcal) ? num(m.kcal) : '–'}</span></button>`;
+  <span class="num nowrap c-orange">${isNum(m.kcal) ? html`${num(m.kcal)}<small class="u">kcal</small>` : '–'}</span></button>`;
 
 // ---------- Past days and photos ----------
 
@@ -169,27 +170,27 @@ export function Meal({ meal, date, draft, close }) {
   };
   const hints = like(m.name);
   return html`<${Sheet} tall title=${meal ? 'Meal' : 'New meal'} close=${leave} off=${!ok} done=${done}>
-    <label class=${'photo' + (m.photo ? ' has' : '')} style=${m.photo ? null : 'height:112px'}><input ref=${file} class="sr" type="file" accept="image/*" onChange=${e => { shot(e.currentTarget.files[0]); e.currentTarget.value = ''; }} />
+    <label class=${'photo' + (m.photo ? ' has' : '')} style=${m.photo ? null : 'height:116px'}><input ref=${file} class="sr" type="file" accept="image/*" onChange=${e => { shot(e.currentTarget.files[0]); e.currentTarget.value = ''; }} />
       ${busy ? html`<div class="spin" />` : m.photo ? html`<${Pic} key=${m.photo} id=${m.photo} size="photos" cls="fill" /><span class="corner"><${Icon} n="camera" s=${17} />Change</span>` : html`<span class="in-ph"><${Icon} n="camera" s=${30} />Take or choose a photo</span>`}</label>
-    <div class="fields" style="margin-top:10px">
-      <label class="field"><span>Calories, kcal</span><${NumIn} id="kcal" cls="" value=${m.kcal} live=${v => { base.current = null; put({ kcal: v }); }} onSave=${v => put({ kcal: v })} placeholder="0" min=${0} max=${20000} /></label>
-      <label class="field"><span>Protein, g</span><${NumIn} id="protein" cls="" dec=${1} value=${m.protein} live=${v => { base.current = null; put({ protein: v }); }} onSave=${v => put({ protein: v })} placeholder="0" min=${0} max=${2000} /></label></div>
-    <label class="field" style="margin-top:10px"><span>Name</span><input id="mname" class="text" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="120" placeholder="Chicken and rice" value=${m.name} onInput=${e => put({ name: e.currentTarget.value })} onKeyDown=${e => e.key === 'Enter' && e.currentTarget.blur()} /></label>
+    <div class="card" style="margin-top:14px">
+      <label class="row big"><span class="lab">Calories</span><${NumIn} id="kcal" value=${m.kcal} live=${v => { base.current = null; put({ kcal: v }); }} onSave=${v => put({ kcal: v })} placeholder="0" min=${0} max=${20000} /><span class="unit">kcal</span></label>
+      <label class="row big"><span class="lab">Protein</span><${NumIn} id="protein" dec=${1} value=${m.protein} live=${v => { base.current = null; put({ protein: v }); }} onSave=${v => put({ protein: v })} placeholder="0" min=${0} max=${2000} /><span class="unit">g</span></label>
+      <label class="row"><span>Name</span><input id="mname" class="text r" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="120" placeholder="Chicken and rice" value=${m.name} onInput=${e => put({ name: e.currentTarget.value })} onKeyDown=${e => e.key === 'Enter' && e.currentTarget.blur()} /></label></div>
     ${hints.length > 0 && html`<div class="chips" style="margin-top:10px">${hints.map(x => html`<button class="chip" type="button" onClick=${() => choose(x)}>${x.name} · ${num(x.kcal)}</button>`)}</div>`}
     ${base.current && html`<div style="margin-top:10px"><${Seg} label="Portion" value=${part} onPick=${portion} options=${[[.5, 'Half'], [1, 'One'], [1.5, 'One and a half'], [2, 'Two']]} /></div>`}
     <div class="chips" style="margin-top:12px">${m.photo && html`<button class="chip" type="button" onClick=${askClaude}><${Icon} n="ios-share" s=${17} />Ask Claude</button>`}
       <button class="chip" type="button" onClick=${paste}><${Icon} n="clipboard-text" s=${17} />Paste estimate</button></div>
-    <div class="fields" style="margin-top:14px"><label class="field time"><span>Time</span><input id="mtime" type="time" value=${m.time || ''} onInput=${e => put({ time: e.currentTarget.value })} /></label>
-      <label class="field time"><span>Day</span><input id="mdate" type="date" max=${V.today} value=${m.date || ''} style="font-size:19px" onInput=${e => e.currentTarget.value && put({ date: e.currentTarget.value })} /></label></div>
+    <div class="card" style="margin-top:14px"><label class="row"><span class="lab">Day</span><input id="mdate" class="pick" type="date" max=${V.today} value=${m.date || ''} onInput=${e => e.currentTarget.value && put({ date: e.currentTarget.value })} /></label>
+      <label class="row"><span class="lab">Time</span><input id="mtime" class="pick" type="time" value=${m.time || ''} onInput=${e => put({ time: e.currentTarget.value })} /></label></div>
     <div class="card" style="margin-top:14px"><label class="row"><span class="lab">Keep in usuals</span><${Switch} on=${keep} label="Keep in usuals" onChange=${v => { setKeep(v); if (!meal) saveDraft({ ...now.current, keep: v }); }} /></label></div>
     ${m.note && html`<p class="foot">${m.note}</p>`}
-    ${meal && html`<button class="btn sub red" style="margin-top:8px" type="button" onClick=${() => { close(); const undo = deleteMeal(meal.id); toast('Meal deleted', 'Undo', undo); }}>Delete</button>`}<//>`;
+    ${meal && html`<button class="btn sub red" style="margin-top:8px" type="button" onClick=${() => { close(); remove(meal); }}>Delete</button>`}<//>`;
 }
 
 // ---------- Usuals ----------
 
 export const Usuals = ({ close }) => html`<${Page} title="Usuals" close=${close} head="Usuals">
-  <div class="card rows">${S.foods.map(f => html`<button class="row" style="padding:10px 16px 10px 12px" type="button" onClick=${() => open('sheet', Usual, { id: f.id })}><${Pic} id=${f.photo} cls="thumb" icon=${foodIcon(f.name)} s=${22} />
+  <div class="card rows">${S.foods.map(f => html`<button class="row th" style="padding-left:14px" type="button" onClick=${() => open('sheet', Usual, { id: f.id })}><${Pic} id=${f.photo} cls="thumb" icon=${foodIcon(f.name)} s=${22} />
     <span class="lab"><b>${f.name}</b><small>${facts(f)}</small></span><${Chev} /></button>`)}
     <button class="row act" type="button" onClick=${() => open('sheet', Usual, {})}><${Icon} n="plus" s=${18} />Add a usual</button></div>
   <p class="foot">Tap one on the Food screen to log it. Changing the numbers here does not change past days.</p><//>`;
@@ -202,9 +203,9 @@ function Usual({ id, close }) {
   return html`<${Sheet} title=${old ? 'Usual' : 'New usual'} close=${close} off=${!f.name.trim() || !isNum(f.kcal) || busy} done=${done}>
     <label class=${'photo' + (f.photo ? ' has' : '')} style=${f.photo ? 'height:150px' : 'height:96px'}><input class="sr" type="file" accept="image/*" onChange=${e => { shot(e.currentTarget.files[0]); e.currentTarget.value = ''; }} />
       ${busy ? html`<div class="spin" />` : f.photo ? html`<${Pic} key=${f.photo} id=${f.photo} size="photos" cls="fill" /><span class="corner"><${Icon} n="camera" s=${17} />Change</span>` : html`<span class="in-ph"><${Icon} n="camera" s=${26} />Photo</span>`}</label>
-    <label class="field" style="margin-top:10px"><span>Name</span><input id="uname" class="text" type="text" maxlength="80" autocapitalize="sentences" value=${f.name} placeholder="Greek yogurt" onInput=${e => up({ name: e.currentTarget.value })} /></label>
-    <div class="fields" style="margin:10px 0 14px"><label class="field"><span>Calories, kcal</span><${NumIn} id="ukcal" cls="" value=${f.kcal} live=${v => up({ kcal: v })} onSave=${v => up({ kcal: v })} placeholder="0" min=${0} max=${20000} /></label>
-      <label class="field"><span>Protein, g</span><${NumIn} id="uprot" cls="" dec=${1} value=${f.protein} live=${v => up({ protein: v })} onSave=${v => up({ protein: v })} placeholder="0" min=${0} max=${2000} /></label></div>
-    ${old && html`<div class="fields" style="margin-bottom:10px"><button class="btn" type="button" disabled=${i <= 0} onClick=${() => shift(-1)}><${Icon} n="arrow-up" s=${18} />Earlier</button><button class="btn" style="margin:0" type="button" disabled=${i === S.foods.length - 1} onClick=${() => shift(1)}><${Icon} n="arrow-down" s=${18} />Later</button></div>
+    <div class="card" style="margin:14px 0"><label class="row"><span>Name</span><input id="uname" class="text r" type="text" maxlength="80" autocapitalize="sentences" value=${f.name} placeholder="Greek yogurt" onInput=${e => up({ name: e.currentTarget.value })} /></label>
+      <label class="row big"><span class="lab">Calories</span><${NumIn} id="ukcal" value=${f.kcal} live=${v => up({ kcal: v })} onSave=${v => up({ kcal: v })} placeholder="0" min=${0} max=${20000} /><span class="unit">kcal</span></label>
+      <label class="row big"><span class="lab">Protein</span><${NumIn} id="uprot" dec=${1} value=${f.protein} live=${v => up({ protein: v })} onSave=${v => up({ protein: v })} placeholder="0" min=${0} max=${2000} /><span class="unit">g</span></label></div>
+    ${old && html`<div class="fields" style="margin-bottom:10px"><button class="btn" type="button" disabled=${i <= 0} onClick=${() => shift(-1)}><${Icon} n="arrow-up" s=${18} />Earlier</button><button class="btn" type="button" disabled=${i === S.foods.length - 1} onClick=${() => shift(1)}><${Icon} n="arrow-down" s=${18} />Later</button></div>
       <button class="btn sub red" type="button" onClick=${() => { const before = S.foods; close(); save('foods', S.foods.filter(x => x.id !== id)); toast(`${old.name} removed`, 'Undo', () => save('foods', before)); }}>Remove</button>`}<//>`;
 }

@@ -25,9 +25,13 @@ export function close(id) {
 export const closeTop = () => { const x = V.stack.filter(s => !s.out).at(-1); if (x) close(x.id); return !!x; };
 
 const scrolls = {};
+// Another tab opens at once. The tab already open goes back to its first screen, then to its top.
 export function goTab(tab) {
+  const pages = V.stack.filter(s => s.kind === 'page' && !s.out), last = pages.pop();
+  if (tab === V.tab && last) { V.stack = V.stack.filter(s => !pages.includes(s)); close(last.id); return; }
   if (tab === V.tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
-  scrolls[V.tab] = scrollY; V.tab = tab; refresh();
+  document.activeElement?.blur?.();
+  scrolls[V.tab] = scrollY; V.tab = tab; V.stack = V.stack.filter(s => s.kind !== 'page'); refresh();
   scrollTo(0, scrolls[tab] || 0);
 }
 export function goDate(date) { V.date = date; refresh(); }

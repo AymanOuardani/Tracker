@@ -1,10 +1,10 @@
 // Starts the app and draws the frame: tabs, pages, sheets, messages.
-import { html, render, useEffect, useMemo, useState } from './vendor.js';
+import { html, render, useEffect, useMemo, useRef, useState } from './vendor.js';
 import { S, boot, bump, keepPhotos, parseBackup, replaceAll, retrySave, save, saveSettings, subscribe } from './store.js';
 import { V, ask, close, goTab, hideToast, onView, open, refresh, toast } from './nav.js';
 import { Icon } from './ui.js';
 import { streaks } from './model.js';
-import { monday, todayISO } from './util.js';
+import { clamp, monday, todayISO } from './util.js';
 import { preview, standalone } from './platform.js';
 import { Today } from './today.js';
 import { Food, Meal } from './food.js';
@@ -13,8 +13,22 @@ import { Streaks } from './streaks.js';
 import { Progress } from './progress.js';
 import { Install, wantsInstall, Welcome } from './settings.js';
 
-const TABS = [['today', 'Today', 'calendar-check', Today], ['food', 'Food', 'fork-knife', Food], ['training', 'Training', 'barbell', Training], ['streaks', 'Streaks', 'fire', Streaks], ['progress', 'Progress', 'chart-line-up', Progress]];
+const TABS = [['today', 'Today', 'today', Today], ['food', 'Food', 'fork-knife', Food], ['training', 'Training', 'barbell', Training], ['streaks', 'Streaks', 'fire', Streaks], ['progress', 'Progress', 'bars', Progress]];
 let skipInstall = false;
+
+// The selection slides from tab to tab, and can be dragged along the bar
+function Tabs({ z, off }) {
+  const at = TABS.findIndex(t => t[0] === V.tab), ref = useRef(), d = useRef(null), [held, hold] = useState(null), now = held ?? at;
+  const where = e => { const r = ref.current.getBoundingClientRect(); return clamp((e.clientX - r.left - 8.7) / ((r.width - 17.4) / TABS.length) - .5, 0, TABS.length - 1); };
+  const move = e => {
+    const s = d.current; if (!s || (!s.go && Math.abs(e.clientX - s.x) < 9)) return;
+    if (!s.go) { s.go = true; try { ref.current.setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ } }
+    hold(where(e));
+  };
+  const up = e => { const s = d.current; d.current = null; if (!s?.go) return; hold(null); const id = TABS[Math.round(where(e))][0]; if (e.type === 'pointerup' && id !== V.tab) goTab(id); };
+  return html`<nav class=${'tabs glass' + (held == null ? '' : ' held')} role="tablist" aria-label="Sections" ref=${ref} inert=${off} style=${{ '--i': now, zIndex: z }} onPointerDown=${e => { d.current = { x: e.clientX }; }} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+    <i class="lens" />${TABS.map(([id, name, icon], i) => html`<button type="button" role="tab" class=${Math.round(now) === i ? 'at' : ''} aria-selected=${V.tab === id} onClick=${() => goTab(id)}><span><${Icon} n=${icon} s=${id === 'training' ? 28 : 24} /></span>${name}</button>`)}</nav>`;
+}
 
 function App() {
   const [rev, setRev] = useState(0), [, look] = useState(0);
@@ -28,20 +42,20 @@ function App() {
   else if (S.fresh) main = html`<${Welcome} start=${() => { save('push', { ...S.push, start: monday(V.today) }); saveSettings({ start: monday(V.today) }); }} />`;
   else {
     const View = TABS.find(t => t[0] === V.tab)[3];
-    main = html`<${View} key=${V.tab} streak=${streak} /><div class="fade" />
-      <nav class="tabs" role="tablist" aria-label="Sections">${TABS.map(([id, name, icon]) => html`<button type="button" role="tab" aria-selected=${V.tab === id} onClick=${() => goTab(id)}><${Icon} n=${icon} s=${25} />${name}</button>`)}</nav>`;
+    main = html`<${View} key=${V.tab} streak=${streak} />`;
   }
-  const sheetUp = V.stack.some(s => s.kind !== 'page' && !s.out);
+  const sheetUp = V.stack.some(s => s.kind !== 'page' && !s.out), first = V.stack.findIndex(s => s.kind !== 'page'), pages = first < 0 ? V.stack.length : first;
   const top = V.alert ? null : V.stack.filter(s => !s.out).at(-1);
   // Whatever lies underneath cannot be tapped or read out while something is open on top of it
-  return html`<div inert=${busy}>${main}</div>
+  return html`<div inert=${busy} class=${V.stack.some(s => s.kind === 'page' && !s.out) ? 'under' : ''}>${main}</div>
+    ${!S.fresh && html`<${Tabs} z=${39 + pages * 2} off=${sheetUp || !!V.alert} />`}
     ${V.stack.map(s => { const View = s.view, shut = () => close(s.id), at = 40 + V.stack.indexOf(s) * 2;
       return html`<div key=${s.id} class="layer" inert=${s !== top} style=${{ position: 'relative', zIndex: at }} ref=${el => { if (el && s.out) { const x = el.querySelector(':scope > .page, :scope > .sheet'); if (x && !x.classList.contains('out')) { x.style.animation = 'none'; x.classList.add('out'); } } }}>
         ${s.kind === 'sheet' && html`<div class=${'shade' + (s.out ? ' out' : '')} onClick=${shut} />`}<${View} ...${s.props} close=${shut} out=${!!s.out} streak=${streak} /></div>`; })}
     ${V.alert && html`<div class=${'shade' + (V.alert.out ? ' out' : '')} style="z-index:900" /><div class=${'alert' + (V.alert.out ? ' out' : '')} style="z-index:901" role="alertdialog" aria-label=${V.alert.title}>${V.alert.spin && html`<div class="spin" style="margin-bottom:14px" />`}<h2>${V.alert.title}</h2>${V.alert.text && html`<p>${V.alert.text}</p>`}
-      ${V.alert.actions.length > 0 && html`<div class="acts">${V.alert.actions.map(([k, label, kind]) => html`<button class=${'btn ' + (kind || '')} type="button" onClick=${() => V.alert?.pick(k)}>${label}</button>`)}</div>`}</div>`}
+      ${V.alert.actions.length > 0 && html`<div class=${'acts' + (V.alert.actions.length === 2 && V.alert.actions.every(a => a[1].length < 15) ? ' two' : '')}>${V.alert.actions.map(([k, label, kind]) => html`<button class=${'btn ' + (kind || '')} type="button" onClick=${() => V.alert?.pick(k)}>${label}</button>`)}</div>`}</div>`}
     ${!preview && (S.saveFailed || S.storage === 'memory') && html`<button class="unsaved" type="button" role="alert" onClick=${S.saveFailed ? unsaved : unkept}>${S.saveFailed ? 'Not saved yet' : 'Nothing is saved in this window'}</button>`}
-    ${V.toast && html`<div class=${sheetUp || V.stack.length ? 'over-sheet' : ''} style="position:relative;z-index:800"><div key=${V.toast.id} class=${'toast' + (V.toast.out ? ' out' : '')} role="status"><span>${V.toast.text}</span>${V.toast.label && html`<button type="button" onClick=${() => { const run = V.toast.run; hideToast(); run(); }}>${V.toast.label}</button>`}</div></div>`}`;
+    ${V.toast && html`<div class=${sheetUp ? 'over-sheet' : ''} style="position:relative;z-index:800"><div key=${V.toast.id} class=${'toast glass' + (V.toast.out ? ' out' : '')} role="status"><span>${V.toast.text}</span>${V.toast.label && html`<button type="button" onClick=${() => { const run = V.toast.run; hideToast(); run(); }}>${V.toast.label}</button>`}</div></div>`}`;
 }
 
 async function unsaved() {
@@ -58,7 +72,7 @@ function fit() {
   const kb = v ? Math.max(0, innerHeight - v.height - v.offsetTop) : 0;
   root.style.setProperty('--kb', kb > 60 ? kb + 'px' : '0px');
   // Some iOS versions start a Home Screen app below the status bar yet still report its height as an inset
-  if (standalone() && innerHeight > innerWidth) root.style.setProperty('--st', screen.height - innerHeight > 24 ? '0px' : 'env(safe-area-inset-top, 0px)');
+  if (standalone() && innerHeight > innerWidth) { const below = screen.height - innerHeight > 18; root.style.setProperty('--st', below ? '0px' : 'env(safe-area-inset-top, 0px)'); root.style.setProperty('--top', below ? '1px' : 'max(var(--st), 8px)'); }
 }
 window.visualViewport?.addEventListener('resize', fit);
 window.visualViewport?.addEventListener('scroll', fit);

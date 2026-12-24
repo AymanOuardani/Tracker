@@ -1,6 +1,6 @@
 // Keeps a complete copy of the app on the phone, so it opens without internet.
 // The build fills in the version and the list of files.
-const VERSION = '33a0ef6780', FILES = ["./","app.css","icons/icon-180.png","icons/icon-192.png","js/app.js","js/chart.js","js/defaults.js","js/food.js","js/icons.js","js/model.js","js/nav.js","js/platform.js","js/progress.js","js/settings.js","js/store.js","js/streaks.js","js/today.js","js/training.js","js/ui.js","js/util.js","js/vendor.js","js/xlsx.js","manifest.webmanifest"];
+const VERSION = 'a601f72e9a', FILES = ["./","app.css","icons/icon-180.png","icons/icon-192.png","js/app.js","js/chart.js","js/defaults.js","js/food.js","js/icons.js","js/model.js","js/nav.js","js/platform.js","js/progress.js","js/settings.js","js/store.js","js/streaks.js","js/today.js","js/training.js","js/ui.js","js/util.js","js/vendor.js","js/xlsx.js","manifest.webmanifest"];
 const CACHE = 'tracker-' + VERSION;
 
 // Some hosts answer with a redirect; Safari refuses a stored one for opening a page, so it is copied into a plain answer
