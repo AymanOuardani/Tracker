@@ -1,0 +1,17 @@
+name: toolchain check
+on:
+  push:
+    branches: [toolchain-check]
+permissions:
+  contents: write
+jobs:
+  check:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          { sw_vers; ls -d /Applications/Xcode*.app; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -i iphone | head -30; } > out.txt 2>&1 || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add out.txt; git commit -qm "result"; git push -q
