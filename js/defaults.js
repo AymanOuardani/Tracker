@@ -1,6 +1,6 @@
 // What a new tracker starts with. Importing an Excel tracker or a backup replaces it.
 
-export const VERSION = '1.3.1';
+export const VERSION = '1.4.0';
 
 // Groups of the daily checklist, in the order of the day
 export const GROUPS = [

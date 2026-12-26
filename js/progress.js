@@ -1,8 +1,8 @@
 // Progress: weight against the plan, tape, averages and the weekly check-in.
-import { html, useState } from './vendor.js';
+import { html, useEffect, useLayoutEffect, useRef, useState } from './vendor.js';
 import { S, saveWeek } from './store.js';
 import { V, open, toast } from './nav.js';
-import { Bar, Chev, Empty, H2, Head, Ico, Icon, Meter, NumIn, Page, Seg, Seven, Sheet, Switch, Tile } from './ui.js';
+import { Bar, Chev, Empty, GH, H2, Head, Ico, Icon, Meter, NumIn, Page, Seg, Seven, Sheet, Switch, Tile } from './ui.js';
 import { Chart, Legend } from './chart.js';
 import { TAPE } from './defaults.js';
 import { avg7, bodyFat, day, expected, firstDate, food, forecast, fullName, goals, logged, score, sleepHours, tapeSeries, tapeStats, targets, tooFast, versusPlan, weekly, weekNo, weights, weightStats } from './model.js';
@@ -43,7 +43,7 @@ export function Progress() {
       ${fast && html`<p class="warn" style="font-size:15px;line-height:20px;margin-top:12px">${fastText(fast)}</p>`}</section>
 
     <div class="grid2 pair">
-      ${[['waist', 'Waist', 'teal', waist, 'cm', t.goalWaist], ['bf', 'Body fat', 'mint', bf, '%', t.goalBF]].map(([id, name, c, x, unit, goal]) => html`<${Tile} name=${name} c=${c} v=${x.now == null ? null : num(x.now, 1)} unit=${unit} onClick=${() => open('page', Tape, { id })}
+      ${[['waist', 'Waist', 'teal', waist, 'cm', t.goalWaist], ['bf', 'Body fat', 'mint', bf, '%', t.goalBF]].map(([id, name, c, x, unit, goal]) => html`<${Tile} name=${name} c=${c} v=${x.now == null ? null : num(x.now, 1)} unit=${unit} onClick=${() => open('page', Metric, { id })}
         line=${x.list.length > 1 ? `${signed(-x.lost)} since ${fmtShort(x.list[0].date)}` : isNum(goal) ? `Goal ${num(goal, goal % 1 ? 1 : 0)} ${unit}` : 'Measure on Mondays'}/>`)}
     </div>
 
@@ -74,17 +74,38 @@ const METRICS = {
 };
 const TWIN = { steps: [['steps', 'Steps'], ['move', 'Move']], move: [['steps', 'Steps'], ['move', 'Move']], kcal: [['kcal', 'Calories'], ['protein', 'Protein']], protein: [['kcal', 'Calories'], ['protein', 'Protein']] };
 
+// Every graph, in the order the arrow goes through them: the body, then what changes from day to day
+const TAPES = [...TAPE, { id: 'bf', name: 'Body fat' }];
+const GRAPHS = [['Body', ['weight', ...TAPES.map(x => x.id)]], ['Every day', Object.keys(METRICS).filter(k => k !== 'weight')]], ORDER = GRAPHS.flatMap(g => g[1]);
+const nameOf = id => (METRICS[id] || TAPES.find(x => x.id === id)).name;
+const measure = () => open('sheet', CheckIn, { mon: monday(V.today) });
+
+// One page for all of them. The arrow shows the next graph, the title opens the list, and the period stays the same.
 export function Metric({ id: first, close }) {
-  const [id, setId] = useState(first), m = METRICS[id], today = V.today, start = firstDate(S, today), at = d => targets(S, d);
-  const [len, setLen] = useState(m.line ? 91 : 30), [back, setBack] = useState(0);
+  const [id, setId] = useState(first), [turn, setTurn] = useState({ n: 0, dir: 1, old: null }), [len, setLen] = useState(METRICS[first] && !METRICS[first].line ? 30 : 91), [back, setBack] = useState(0);
+  const at = ORDER.indexOf(id), next = ORDER[(at + 1) % ORDER.length];
+  const go = (to, dir) => { if (to === id) return; setTurn({ n: turn.n + 1, dir, old: id }); setId(to); };
+  useEffect(() => { if (!turn.old) return; const t = setTimeout(() => setTurn(x => ({ ...x, old: null })), 260); return () => clearTimeout(t); }, [turn.n]);
+  // While one graph slides in, the one before it slides out underneath
+  const layer = (x, n, out) => html`<div key=${n} class=${out ? 'gone' : n ? 'turn' : ''} inert=${out}>${METRICS[x] ? html`<${Daily} ...${{ id: x, setId, len, setLen, back, setBack, close }} />` : html`<${Tape} id=${x} setId=${setId} />`}</div>`;
+  return html`<${Page} title=${nameOf(id)} close=${close} turn=${turn.n} pick=${() => open('sheet', Graphs, { id, pick: to => go(to, ORDER.indexOf(to) < at ? -1 : 1) })}
+    right=${html`${!METRICS[id] && html`<button class="round" type="button" aria-label="Check in" onClick=${measure}><${Icon} n="plus" /></button>`}<button class="round" type="button" aria-label=${`Next graph, ${nameOf(next)}`} onClick=${() => go(next, 1)}><${Icon} n="arrow-right" /></button>`}>
+    <div class="turns" style=${{ '--from': turn.dir * 56 + 'px' }}>${turn.old && layer(turn.old, turn.n - 1, true)}${layer(id, turn.n, false)}</div><//>`;
+}
+
+function Graphs({ id, pick, close }) {
+  return html`<${Sheet} title="Choose a graph" close=${close}><div class="graphs">${GRAPHS.map(([name, ids]) => html`<${GH}>${name}<//><div class="chips">${ids.map(x => html`<button class=${'chip' + (x === id ? ' on' : '')} type="button" aria-pressed=${x === id} onClick=${() => { close(); pick(x); }}>${nameOf(x)}</button>`)}</div>`)}</div><//>`;
+}
+
+function Daily({ id, setId, len, setLen, back, setBack, close }) {
+  const m = METRICS[id], today = V.today, start = firstDate(S, today), at = d => targets(S, d);
   const all = len === 0, size = all ? diffDays(today, start) + 1 : len, to = addDays(today, -back * size), min = addDays(to, -6), wide = addDays(to, 1 - size), from = [wide > start ? wide : start, min].sort()[0], n = diffDays(to, from) + 1, t = at(to);
   const moved = (S.settings.past || []).filter(x => x.until > from && x.until <= to && JSON.stringify([m.goal?.(at(addDays(x.until, -1))), m.band?.(at(addDays(x.until, -1)))]) !== JSON.stringify([m.goal?.(at(x.until)), m.band?.(at(x.until))])).at(-1);
   const dates = Array.from({ length: n }, (_, i) => addDays(from, i)), pts = dates.map(d => ({ date: d, v: m.get(d) })).filter(p => isNum(p.v)), full = m.day && pts.length > 1 ? pts.filter(p => p.date !== today) : pts, vals = full.map(p => p.v);
   const weekBars = n > 62, bars = weekBars ? (() => { const g = new Map(); for (const p of pts) { const k = monday(p.date); g.set(k, [...(g.get(k) || []), p.v]); } return [...g].map(([k, v]) => ({ date: k, span: 7, v: mean(v), dim: !m.hit?.(mean(v), at(addDays(k, 6))) })); })() : pts.map(p => ({ ...p, dim: !m.hit?.(p.v, at(p.date)) }));
   const goal = m.goal?.(t), show = v => v == null ? '–' : num(v, m.dec), hits = m.hit ? full.filter(p => m.hit(p.v, at(p.date))).length : 0;
   const color = m.c === 'goal' ? 'var(--accent)' : `var(--${m.c})`;
-  return html`<${Page} title=${m.name} close=${close}>
-    ${TWIN[id] && html`<div style="margin-bottom:10px"><${Seg} label="Measure" value=${id} options=${TWIN[id]} onPick=${setId} /></div>`}
+  return html`${TWIN[id] && html`<div style="margin-bottom:10px"><${Seg} label="Measure" value=${id} options=${TWIN[id]} onPick=${setId} /></div>`}
     <${Seg} label="Period" value=${len} options=${[[7, 'W', 'Week'], [30, 'M', 'Month'], [91, '3M', '3 months'], [0, 'All']]} onPick=${v => { setLen(v); setBack(0); }} />
     <div class="card pad" style="margin-top:16px"><div class="avg"><span><small class="up">Average</small><b>${show(mean(vals))}<i class="u">${m.unit}</i></b><small>${fmtRange(from, to)}</small></span>
       ${!all && html`<span class="pager"><button type="button" aria-label="Earlier" disabled=${from <= start} onClick=${() => setBack(back + 1)}><${Icon} n="caret-left" s=${17} /></button><button type="button" aria-label="Later" disabled=${!back} onClick=${() => setBack(back - 1)}><${Icon} n="caret-right" s=${17} /></button></span>`}</div>
@@ -98,19 +119,23 @@ export function Metric({ id: first, close }) {
     <${H2}>Every day<//>
     ${pts.length ? html`<div class="card rows">${[...pts].reverse().slice(0, 120).map(p => { const vs = m.line ? versusPlan(S, p.date) : null; return html`<button class="row" type="button" onClick=${() => m.sheet ? open('sheet', m.sheet, { date: p.date }) : (V.date = p.date, V.tab = 'food', close())}>
       <span class="lab">${relDay(p.date, today)}</span>${vs != null && html`<span class="dim" style="font-size:15px">${signed(vs)} vs plan</span>`}${m.hit?.(p.v, at(p.date)) && html`<${Icon} n="check" s=${15} c="green" />`}<span class=${'num c-' + m.c}>${num(p.v, m.dec)}${m.unit && html`<small class="u">${m.unit}</small>`}</span></button>`; })}</div>`
-      : html`<${Empty} title="Nothing in this period">Choose a longer period or log a day.<//>`}<//>`;
+      : html`<${Empty} title="Nothing in this period">Choose a longer period or log a day.<//>`}`;
 }
 
-function Tape({ id: first, close }) {
-  const [id, setId] = useState(first), bf = id === 'bf', x = TAPE.find(y => y.id === id), list = tapeSeries(S, id), unit = bf ? '%' : 'cm', goal = bf ? S.settings.goalBF : id === 'waist' ? S.settings.goalWaist : null;
-  const have = [...TAPE.filter(y => tapeSeries(S, y.id).length || y.id === first), { id: 'bf', name: 'Body fat' }], name = bf ? 'Body fat' : x.name;
-  return html`<${Page} title=${name} close=${close} right=${html`<button class="round" type="button" aria-label="Check in" onClick=${() => open('sheet', CheckIn, { mon: monday(V.today) })}><${Icon} n="plus" /></button>`}>
-    <div class="hs" style="margin-bottom:14px;gap:8px">${have.map(y => html`<button class=${'chip nowrap' + (y.id === id ? ' on' : '')} style="flex:none" type="button" aria-pressed=${y.id === id} onClick=${() => setId(y.id)}>${y.name}</button>`)}</div>
+function Tape({ id, setId }) {
+  const bf = id === 'bf', x = TAPE.find(y => y.id === id), list = tapeSeries(S, id), unit = bf ? '%' : 'cm', goal = bf ? S.settings.goalBF : id === 'waist' ? S.settings.goalWaist : null, name = nameOf(id);
+  const row = useRef(), moved = useRef(false);
+  useLayoutEffect(() => {                                // the chosen name stays in view
+    const el = row.current, a = el.getBoundingClientRect(), b = el.querySelector('.on').getBoundingClientRect();
+    el.scrollTo({ left: el.scrollLeft + b.left + b.width / 2 - a.left - a.width / 2, behavior: moved.current ? 'smooth' : 'auto' }); moved.current = true;
+  }, [id]);
+  return html`<div class="hs" ref=${row} style="margin-bottom:14px;gap:8px">${TAPES.map(y => html`<button class=${'chip nowrap' + (y.id === id ? ' on' : '')} style="flex:none" type="button" aria-pressed=${y.id === id} onClick=${() => setId(y.id)}>${y.name}</button>`)}</div>
     ${list.length ? html`<div class="card pad"><div class="avg"><span><small class="up">Latest</small><b>${num(list.at(-1).v, 1)}<i class="u">${unit}</i></b><small>${fmtDay(list.at(-1).date)}</small></span>${list.length > 1 && html`<span style="text-align:right"><small class="up">Change</small><b>${signed(list.at(-1).v - list[0].v)}<i class="u">${bf ? 'points' : 'cm'}</i></b><small>Since ${fmtShort(list[0].date)}</small></span>`}</div>
-        ${list.length > 1 && html`<${Chart} from=${addDays(list[0].date, -4)} to=${addDays(list.at(-1).date, 4)} height=${210} dec=${1} unit=${unit} label=${name} lines=${[{ name, color: bf ? 'var(--mint)' : 'var(--teal)', pts: list, marks: true }]} refs=${isNum(goal) ? [{ v: goal, label: `Goal ${num(goal, goal % 1 ? 1 : 0)}${bf ? '%' : ''}` }] : []} />`}</div>
+        ${list.length > 1 && html`<${Chart} from=${addDays(list[0].date, -4)} to=${addDays(list.at(-1).date, 4)} height=${210} dec=${1} unit=${unit} label=${name} lines=${[{ name, color: bf ? 'var(--mint)' : 'var(--teal)', pts: list, marks: true }]} refs=${isNum(goal) ? [{ v: goal, label: `Goal ${num(goal, goal % 1 ? 1 : 0)}${bf ? '%' : ''}` }] : []} />`}
+        ${list.length === 1 && html`<p class="dim" style="font-size:15px;line-height:20px">One more and the curve starts.</p>`}</div>
       <${H2}>Every week<//><div class="card rows">${[...list].reverse().map((p, i, a) => html`<button class="row" type="button" onClick=${() => open('sheet', CheckIn, { mon: p.date })}><span class="lab">${fmtDay(p.date)}</span>${a[i + 1] && html`<span class="dim" style="font-size:15px">${signed(p.v - a[i + 1].v)}</span>`}<span class=${'num c-' + (bf ? 'mint' : 'teal')}>${num(p.v, 1)}<small class="u">${unit}</small></span></button>`)}</div>`
-      : html`<${Empty} title="Not measured yet">Add it in the Monday check-in.<//>`}
-    <p class="foot">${bf ? 'Worked out from waist, neck and height with the U.S. Navy formula. It is an estimate, about 3 to 4 points either way, so watch the trend.' : x.how + '.'}</p><//>`;
+      : html`<${Empty} title="Not measured yet">${bf ? 'It needs your waist and neck.' : 'The curve needs two measurements.'}<//><button class="btn" style="margin-top:10px" type="button" onClick=${measure}>Measure now</button>`}
+    <p class="foot">${bf ? 'Worked out from waist, neck and height with the U.S. Navy formula. It is an estimate, about 3 to 4 points either way, so watch the trend.' : x.how + '.'}</p>`;
 }
 
 export function CheckIn({ mon, close }) {

@@ -122,8 +122,10 @@ const settle = e => { if (e.target === e.currentTarget) e.currentTarget.style.an
 const pull = k => { const r = document.documentElement; r.classList.toggle('pulling', k != null); if (k == null) r.style.removeProperty('--pull'); else r.style.setProperty('--pull', k); };
 
 // Slides in from the right, under the tab bar. A swipe from the left edge goes back.
-export function Page({ title, close, right, children, head }) {
+// pick: what a tap on the title opens · turn: changes when the page shows something else, which starts at its top
+export function Page({ title, close, right, children, head, pick, turn }) {
   const ref = useRef(), d = useRef(null), [on, set] = useState(false);
+  useLayoutEffect(() => { const el = ref.current; el.style.setProperty('--was', -el.scrollTop + 'px'); el.scrollTop = 0; }, [turn]);
   const down = e => { if (e.clientX < 26 && e.pointerType !== 'mouse') d.current = { x: e.clientX, y: e.clientY, t: e.timeStamp }; };
   const move = e => {
     const s = d.current; if (!s) return;
@@ -140,7 +142,7 @@ export function Page({ title, close, right, children, head }) {
   };
   return html`<section class="page" ref=${ref} role="dialog" aria-label=${title} onAnimationEnd=${settle} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
       onScroll=${e => set(e.currentTarget.scrollTop > (head ? 30 : 4))}>
-    <div class=${'bar' + (on ? ' on' : '') + (head ? '' : ' still')}><div class="in"><button class="round" type="button" aria-label="Back" onClick=${close}><${Icon} n="caret-left" s=${21} /></button><span class="ttl">${title}</span><span class="grow" />${right}</div></div>
+    <div class=${'bar' + (on ? ' on' : '') + (head ? '' : ' still')}><div class="in"><button class="round" type="button" aria-label="Back" onClick=${close}><${Icon} n="caret-left" s=${21} /></button><span class="ttl" aria-live=${pick ? 'polite' : null}>${pick ? html`<button type="button" aria-haspopup="dialog" onClick=${pick}>${title}${GO}</button>` : title}</span><span class="grow" />${right}</div></div>
     <div class="in-page">${head && html`<h1>${head}</h1>`}${children}</div></section>`;
 }
 
