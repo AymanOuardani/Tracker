@@ -1,4 +1,4 @@
-# Habity
+# Hati
 
 A private habit tracker for iPhone. Every day starts in black and white, and each habit you keep adds its colour to the wolf.
 

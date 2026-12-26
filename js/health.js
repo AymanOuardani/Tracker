@@ -1,5 +1,5 @@
 // Apple Health, read only. A number typed by hand always wins over the one from Health.
-import { S, saveSettings, setDay } from './store.js';
+import { S, saveSettings, setDay, upToDate } from './store.js';
 import { V } from './nav.js';
 import { call, native, on } from './native.js';
 import { part } from './model.js';
@@ -24,7 +24,7 @@ export function merge(days) {
 
 export async function readHealth(back = 3) {
   if (!native || !S.settings.health || !wanted().length) return 0;
-  try { return merge(await call('health.read', { from: addDays(V.today, -back), to: V.today, kinds: wanted(), dayStart: S.settings.dayStart })); }
+  try { const days = await call('health.read', { from: addDays(V.today, -back), to: V.today, kinds: wanted() }); await upToDate(); return merge(days); }
   catch (e) { console.warn('Health', e.message); return 0; }
 }
 // Shows Apple's own permission sheet, then brings in the last month

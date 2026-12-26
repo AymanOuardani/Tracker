@@ -93,7 +93,7 @@ async function toggleHealth(v) {
   try { const n = await connectHealth(); toast(n ? `${plural(n, 'day')} filled in from Health` : 'Connected. Nothing new to read'); } catch (e) { saveSettings({ health: false }); await ask({ title: 'Health is not available', text: e.message, actions: [['ok', 'OK', 'go']] }); }
 }
 async function toggleLock(v) {
-  try { const ok = await call('lock.set', { on: v }); saveSettings({ lock: ok && v }); if (v && !ok) toast('Not switched on'); } catch (e) { saveSettings({ lock: false }); toast(e.message); }
+  try { const ok = await call('lock.set', { on: v }); saveSettings({ lock: ok ? v : !v }); if (!ok) toast(v ? 'Not switched on' : 'Still locked'); } catch (e) { saveSettings({ lock: !v }); toast(e.message); }
 }
 
 // ---------- Body ----------

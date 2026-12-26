@@ -1,6 +1,6 @@
 {
-  "name": "Habity",
-  "short_name": "Habity",
+  "name": "Hati",
+  "short_name": "Hati",
   "description": "A private habit tracker. Every day starts in black and white, and each habit you keep adds its colour.",
   "start_url": "./",
   "scope": "./",

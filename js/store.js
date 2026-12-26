@@ -5,7 +5,7 @@ import { indexMeals } from './model.js';
 import { clamp, isDate, isNum, toMin, todayISO, uid } from './util.js';
 import { call, native, on } from './native.js';
 
-const DB = 'habity', DB_VERSION = 1;
+const DB = 'habity', DB_VERSION = 1;                // the app's first name: never rename it, the diaries on people's phones are stored under it
 const STORES = ['kv', 'days', 'meals', 'sessions', 'weeks', 'photos', 'thumbs'];
 const copy = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
 const EMPTY = () => ({ settings: copy(SETTINGS), habits: [], foods: copy(FOODS), program: [], meta: {} });
@@ -139,7 +139,9 @@ export function retrySave() {
 let channel = null;
 if (!native) try { channel = new BroadcastChannel(DB); channel.onmessage = () => reload(); } catch { /* one window only */ }
 // The widget or a reminder ticked something while the app was away
-export async function reload() { await settled(); if (S.saveFailed) return; await load(); bump(); }
+let reading = Promise.resolve();
+export const upToDate = () => reading;                   // done once a change from outside the app has been read
+export function reload() { return reading = (async () => { await settled(); if (S.saveFailed) return; await load(); bump(); })().catch(e => console.warn('Reload', e)); }
 on('changed', reload);
 
 async function load() {

@@ -50,7 +50,7 @@ export function num(x, dec = 0) {
 export const trim0 = x => isNum(x) ? num(x, Number.isInteger(x) ? 0 : round(x, 1) === x ? 1 : 2) : '–';
 export const signed = (x, dec = 1) => !isNum(x) ? '–' : round(x, dec) === 0 ? num(0, dec) : (x > 0 ? '+' : '') + num(x, dec);
 
-// Accepts "79.1", "79,1", "1 220" and "1,220"
+// Accepts "70.5", "70,5", "1 220" and "1,220"
 export function toNum(v) {
   if (isNum(v)) return v;
   let s = String(v ?? '').replace(/[\s\u00a0\u202f']/g, '').replace('−', '-');

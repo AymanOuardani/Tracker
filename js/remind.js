@@ -1,13 +1,13 @@
 // Reminders and the widget: worked out here from the diary, carried out by the iPhone.
-import { S, onSaved } from './store.js';
+import { S, onSaved, upToDate } from './store.js';
 import { V, ask } from './nav.js';
 import { call, native, on, tell } from './native.js';
 import { FILL } from './colors.js';
 import { active, amount, counts, countWeek, dayOff, done, due, full, goalOf, goals, inOrder, score, stepOf, streaks, ver, weeklyGoal } from './model.js';
-import { addDays, iso, monday, nowHM, plural, toMin } from './util.js';
+import { addDays, iso, monday, nowHM, toMin } from './util.js';
 import { aim } from './act.js';
 
-const AHEAD = 14, MOST = 60;                              // iOS keeps 64 at most
+const AHEAD = 14, MOST = 60;                              // days, and reminders: iOS keeps 64 at most
 
 // A time before the day changes belongs to the night after: 00:30 on Saturday's list is Sunday, 00:30
 const stamp = (date, time) => `${toMin(time) < S.settings.dayStart * 60 ? addDays(date, 1) : date}T${time}`;
@@ -24,15 +24,15 @@ export function plan(S, today, now, streak = {}) {
     }
     if (S.settings.evening && S.habits.some(h => active(h, d))) {
       const left = i ? 0 : goals(S, d).filter(g => g.habit && !g.ok).length;
-      if (i || left) out.push({ id: `evening|${d}`, at: stamp(d, S.settings.evening), title: 'How was your day?', body: i ? 'Take a minute to tick what you did.' : `${plural(left, 'habit')} left today.`, date: d });
+      if (i || left) out.push({ id: `evening|${d}`, at: stamp(d, S.settings.evening), title: 'How was your day?', body: i ? 'Take a minute to tick what you did.' : 'Some of today’s habits are still open.', date: d });
     }
   }
   return out.filter(x => x.at > now).sort((a, b) => a.at < b.at ? -1 : 1).slice(0, MOST);
 }
 
-// What the widget shows, for today and the next two days
+// What the widget shows: today and the days ahead, so it goes on for two weeks without the app being opened
 export function widget(S, today) {
-  return { dayStart: S.settings.dayStart, days: [0, 1, 2].map(i => {
+  return { dayStart: S.settings.dayStart, days: Array.from({ length: AHEAD }, (_, i) => {
     const date = addDays(today, i), list = goals(S, date), more = inOrder(S.habits.filter(h => active(h, date) && ver(h, date).weekly && !counts(S, h, date)));
     const item = (h, g) => ({ id: h.id, name: h.name, icon: h.icon, color: FILL[h.color], ok: g ? g.ok : done(S, date, h.id), habit: true, ...(goalOf(h, date) != null && { q: amount(S, date, h.id), goal: goalOf(h, date), step: stepOf(h, date) }), ...(!g && { extra: true }) });
     return { date, off: dayOff(S, date), full: full(score(S, date, true)), items: [...list.map(g => g.habit ? item(S.habits.find(h => h.id === g.id), g) : { id: g.id, name: g.name, icon: g.icon, color: FILL[g.color], ok: g.ok, habit: false }), ...more.map(h => item(h))] };
@@ -43,7 +43,8 @@ let timer = 0;
 export function sync() {
   if (!native) return;
   clearTimeout(timer);
-  timer = setTimeout(() => {
+  timer = setTimeout(async () => {
+    await upToDate();
     if (!S.ready || S.fresh) { tell('notify.set', { list: [] }); tell('widget.set', { json: '' }); return; }
     const today = V.today, now = `${iso(new Date())}T${nowHM()}`;
     tell('notify.set', { list: plan(S, today, now, streaks(S, today)) });
