@@ -1,34 +1,41 @@
-// The phone around the app: files, sharing, clipboard, photos.
-export const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-export const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const embedded = (() => { try { return self !== top; } catch { return true; } })();
-export const preview = !!document.querySelector('meta[name="tracker-seed"]');
+// Files, sharing, the clipboard and photos.
+import { call, native } from './native.js';
 
-// Hands a file to the phone: the share sheet on iPhone ("Save to Files"), a download elsewhere.
-// Returns 'saved' or 'cancelled'. Call it straight from a tap.
+const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+export const isPhone = /iP(hone|od|ad)|Android/.test(navigator.userAgent);
+
+// Hands a file over: the share sheet on iPhone, with "Save to Files", or a download elsewhere. Returns 'saved' or 'cancelled'.
 export async function giveFile(blob, name) {
-  if (preview) {
-    const d = await globalThis.claude?.use?.('downloads').catch(() => null);
-    if (!d) throw new Error('Saving files is not possible in this preview.');
-    try { await d.save({ filename: name, data: blob }); return 'saved'; }
-    catch (e) { if (e?.code === 'declined') return 'cancelled'; throw new Error('The file could not be saved here.'); }
-  }
+  if (native) return call('file.share', { name, data: await b64(blob) });
   const file = new File([blob], name, { type: blob.type });
-  if (navigator.canShare?.({ files: [file] }) && (isIOS || /Android/.test(navigator.userAgent))) {
-    try { await navigator.share({ files: [file] }); return 'saved'; }
-    catch (e) { if (e?.name === 'AbortError') return 'cancelled'; if (standalone() && isIOS) throw new Error('The share sheet did not open. Try again.'); }
+  if (navigator.canShare?.({ files: [file] }) && isPhone) {
+    try { await navigator.share({ files: [file] }); return 'saved'; } catch (e) { if (e?.name === 'AbortError') return 'cancelled'; }
   }
   const a = document.createElement('a'), url = URL.createObjectURL(blob);
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   return 'saved';
 }
+export const sharePicture = (blob, name) => giveFile(blob, name);
 
 export async function copyText(text) {
+  if (native) { try { await call('copy', { text }); return true; } catch { return false; } }
   try { await navigator.clipboard.writeText(text); return true; } catch { /* older way below */ }
   const t = document.createElement('textarea');
   t.value = text; t.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.append(t); t.select();
   const ok = document.execCommand('copy'); t.remove(); return ok;
+}
+
+export async function pasteText() {
+  if (native) return (await call('paste')) || '';
+  return navigator.clipboard.readText();
+}
+// A meal photo and a question for whatever assistant is on the phone. The person chooses the app in the share sheet.
+export async function askWithPhoto(photo, text) {
+  if (native) return call('file.share', { name: 'meal.jpg', data: photo ? await b64(new Blob([photo.buf])) : '', text });
+  const file = photo && new File([photo.buf], 'meal.jpg', { type: photo.type || 'image/jpeg' });
+  if (file && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text }); return 'saved'; } catch (e) { if (e?.name === 'AbortError') return 'cancelled'; } }
+  return await copyText(text) ? 'copied' : 'failed';
 }
 
 export function pickFile(accept) {
@@ -57,9 +64,8 @@ const image = blob => new Promise((res, rej) => {
   i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('This picture could not be read.')); }; i.src = u;
 });
 const THUMB = 264;
-// A 24 MP photo becomes about 200 KB, plus a small square for lists
+// A 24 MP photo becomes about 200 KB, plus a small square for lists. Drawing it again also drops the place and time stored in the file.
 export async function preparePhoto(blob, long = 1280) {
   const i = await image(blob), k = Math.min(1, long / Math.max(i.naturalWidth, i.naturalHeight));
   return { full: await draw(i, Math.round(i.naturalWidth * k), Math.round(i.naturalHeight * k)), thumb: await draw(i, THUMB, THUMB, true), type: 'image/jpeg' };
 }
-export const thumbOf = async (buf, type) => draw(await image(new Blob([buf], { type })), THUMB, THUMB, true);

@@ -73,7 +73,7 @@ export function Chart({ from, to, height = 200, lines = [], bars, refs = [], ban
   return html`<div class="chart" ref=${ref}>
     <svg height=${H} viewBox=${`0 0 ${w} ${H}`} role="img" aria-label=${label} onPointerDown=${e => { touch(e); e.currentTarget.setPointerCapture?.(e.pointerId); }} onPointerMove=${e => (e.buttons || e.pointerType === 'mouse') && touch(e)}
       onPointerLeave=${e => e.pointerType === 'mouse' && pick(null)}>
-      ${band && html`<rect x="0" y=${Y(band.b)} width=${W} height=${Y(band.a) - Y(band.b)} fill="var(--fill3)" />`}
+      ${band && html`<rect x="0" y=${Y(band.b)} width=${W} height=${Y(band.a) - Y(band.b)} fill="var(--fill)" />`}
       ${ticks.map(t => html`<g><line x1="0" x2=${W} y1=${Y(t)} y2=${Y(t)} stroke="var(--grid)" stroke-width="1" /><text x=${W + 7} y=${Y(t) + 4}>${short(t)}</text></g>`)}
       ${xLabels(from, n, slot).map(([i, t]) => html`<line x1=${(i + .5) * slot} x2=${(i + .5) * slot} y1=${top} y2=${base} stroke="var(--grid)" stroke-width="1" stroke-dasharray="2 3" /><text x=${(i + .5) * slot} y=${H - 5} text-anchor="middle">${t}</text>`)}
       ${B.map(p => html`<path d=${bar(p)} fill=${bars.color} opacity=${sel === p.date ? 1 : p.dim ? .38 : sel ? .8 : 1} />`)}

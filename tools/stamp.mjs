@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 
 const root = process.argv[2] || path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const needed = f => /^(index\.html|app\.css|manifest\.webmanifest|js\/[\w-]+\.js|icons\/icon-(180|192)\.png)$/.test(f);
+const needed = f => /^(index\.html|app\.css|theme\.js|manifest\.webmanifest|js\/[\w-]+\.js|fonts\/[\w-]+\.woff2|icons\/icon-(180|192)\.png)$/.test(f);
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).filter(e => !e.name.startsWith('.'))
   .flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.relative(root, path.join(d, e.name)).split(path.sep).join('/')]);
 

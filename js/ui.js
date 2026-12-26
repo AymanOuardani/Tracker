@@ -9,30 +9,12 @@ export const Icon = ({ n, s = 22, c }) => LINES[n]
   ? html`<svg class=${'i l' + (c ? ' c-' + c : '')} width=${s} height=${s} viewBox="0 0 24 24" aria-hidden="true"><path d=${LINES[n]} /></svg>`
   : html`<svg class=${'i' + (c ? ' c-' + c : '')} width=${s} height=${s} viewBox="0 0 256 256" aria-hidden="true"><path d=${ICONS[n] || ICONS['check-circle']} /></svg>`;
 
-export const Tick = ({ on }) => html`<span class=${'tick' + (on ? ' on' : '')} aria-hidden="true"><${Icon} n="check" s=${15} /></span>`;
-// White symbol on a coloured square, as in the iPhone's Settings
-export const Ico = ({ n, c }) => html`<span class=${'ico c-' + c} aria-hidden="true"><${Icon} n=${n} s=${19} /></span>`;
+export const Tick = ({ on }) => html`<span class=${'tick' + (on ? ' on' : '')} aria-hidden="true"><${Icon} n="check" s=${17} /></span>`;
+// A symbol on its own square: grey until it is done, then in its colour
+export const Ico = ({ n, c, on = true, s = 20 }) => html`<span class=${`ico c-${c}${on ? ' on' : ''}`} aria-hidden="true"><${Icon} n=${n} s=${s} /></span>`;
 
-const soft = c => `color-mix(in srgb, ${c} var(--tint), transparent)`;
-export function Ring({ size, w, value, color = 'var(--accent)' }) {
-  const r = (size - w) / 2, c = 2 * Math.PI * r, v = clamp(value || 0, 0, 1), m = size / 2;
-  return html`<svg class="ring" width=${size} height=${size} viewBox=${`0 0 ${size} ${size}`} aria-hidden="true">
-    <circle cx=${m} cy=${m} r=${r} stroke-width=${w} style=${{ stroke: soft(color) }} />
-    <circle class="p" cx=${m} cy=${m} r=${r} stroke-width=${w} stroke-dasharray=${c} stroke-dashoffset=${c * (1 - v)} style=${{ stroke: color, opacity: v > 0 ? 1 : 0 }} />
-  </svg>`;
-}
-
-// The big ring on Today. Past the end it goes round again on top of itself, with a shadow under its tip.
-export function BigRing({ size, w, value = 0, color, band }) {
-  const r = (size - w) / 2, c = 2 * Math.PI * r, m = size / 2, over = value > 1, part = over ? Math.min(value - 1, .94) : clamp(value, 0, 1), zone = band && (band[1] - band[0]) * c;
-  return html`<svg class="ring" width=${size} height=${size} viewBox=${`0 0 ${size} ${size}`} aria-hidden="true">
-    <defs><mask id="lane"><circle cx=${m} cy=${m} r=${r} stroke="#fff" stroke-width=${w} style="stroke-linecap:butt" /></mask><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4" /></filter></defs>
-    <circle cx=${m} cy=${m} r=${r} stroke-width=${w} style=${{ stroke: over ? color : soft(color), transition: 'stroke .4s' }} />
-    ${band && !over && html`<circle cx=${m} cy=${m} r=${r} stroke-width=${w} stroke-dasharray=${`${zone} ${c}`} stroke-dashoffset=${-band[0] * c} style=${{ stroke: soft(color), strokeLinecap: 'butt' }} />`}
-    <g mask="url(#lane)"><g class="shade2" style=${{ transform: `rotate(${part * 360}deg)`, opacity: over ? 1 : 0 }}><ellipse cx=${m + 3} cy=${m - r} rx=${w / 2} ry=${w / 2 - .5} fill="#000" opacity=".62" filter="url(#soft)" /></g></g>
-    <circle class="p" cx=${m} cy=${m} r=${r} stroke-width=${w} stroke-dasharray=${c} stroke-dashoffset=${c * (1 - part)} style=${{ stroke: color, opacity: part > 0 ? 1 : 0 }} />
-  </svg>`;
-}
+// One day: the square fills from the bottom with the share of its goals
+export const Level = ({ value }) => html`<span class="level"><i style=${{ transform: `scaleY(${clamp(value || 0, 0, 1)})` }} />${value >= 1 && html`<${Icon} n="check" s=${15} />`}</span>`;
 
 export function Meter({ value, max, band }) {
   return html`<div class="track">
@@ -40,12 +22,12 @@ export function Meter({ value, max, band }) {
     <i style=${{ width: clamp((value || 0) / max, 0, 1) * 100 + '%' }} /></div>`;
 }
 
-const GO = html`<svg class="go18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="var(--go)" /><path d="M7.4 5.2 11.1 9 7.4 12.8" fill="none" stroke="var(--gomark)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
-const ADD = html`<svg class="go18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="var(--accent)" /><path d="M9 5.2v7.6M5.2 9h7.6" fill="none" stroke="var(--on)" stroke-width="1.9" stroke-linecap="round" /></svg>`;
+const GO = html`<svg class="go18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 4.4 11.6 9 7 13.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>`;
+const ADD = html`<svg class="go18 add" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3.8v10.4M3.800 9h10.400" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>`;
 // A square card with one number: name, a short line, the number, and what follows. A plus instead of the arrow means there is nothing yet.
 export const Tile = ({ name, c, line, v, unit, add, cls = '', onClick, children }) => html`<button class=${`tile c-${c} ${cls}`} type="button" onClick=${onClick}>
-  <span class="k"><span>${name}</span>${add ? ADD : GO}</span>${line && html`<span class="f">${line}</span>`}
-  <span class=${'v' + (v == null ? ' none' : '')}>${v == null ? '–' : v}${v != null && unit && html`<small class="u">${unit}</small>`}</span>${children}</button>`;
+  <span class="k"><i class="dotc" /><span>${name}</span>${add ? ADD : GO}</span>
+  <span class=${'v' + (v == null ? ' none' : '')}>${v == null ? '–' : v}${v != null && unit && html`<small class="u">${unit}</small>`}</span>${line && html`<span class="f">${line}</span>`}${children}</button>`;
 
 // The last seven days, small, as bars or as a line of points. days: [{ date, v }], letters below.
 export function Seven({ days, line, today }) {

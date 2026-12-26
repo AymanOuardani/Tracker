@@ -2,34 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Tracker</title>
+<title>Habity</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
-<meta name="description" content="A private tracker for weight, food, training, habits and streaks. Data stays on the device and it works offline.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
-<meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="apple-mobile-web-app-title" content="Habity">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<script>
-// Automatic, light or dark, set before anything is drawn. Settings calls this again with the new choice.
-function theme(choice) {
-  var K = 'tracker-theme', t = choice, d = document;
-  try { if (choice) localStorage.setItem(K, choice); else t = localStorage.getItem(K); } catch (e) { t = t || theme.now; }
-  theme.now = t = /^(auto|light|dark)$/.test(t) ? t : 'dark';
-  var light = t === 'light' || (t === 'auto' && !matchMedia('(prefers-color-scheme: dark)').matches);
-  var set = function (n, v) { var m = d.querySelector('meta[name=' + n + ']'); if (m) m.content = v; };
-  d.documentElement.dataset.theme = light ? 'light' : 'dark';
-  set('theme-color', light ? '#f2f2f7' : '#000000'); set('color-scheme', light ? 'light' : 'dark'); set('apple-mobile-web-app-status-bar-style', light ? 'default' : 'black');
-  return t;
-}
-theme();
-</script>
 <!--splash-->
 <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1320x2868.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1206x2622.png">
@@ -43,12 +28,13 @@ theme();
 <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-828x1792.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-750x1334.png">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1242x2208.png">
+<meta name="format-detection" content="telephone=no">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <div id="app"></div>
-<div id="boot"><div class="spin"></div></div>
-<noscript><p style="padding:80px 24px">Tracker needs JavaScript.</p></noscript>
-<script type="module" src="js/app.js"></script>
+<div id="boot"><svg width="99" height="120" viewBox="184 84 652 792" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M232 872V560C232 484 200 440 190 372C184 330 190 288 200 250L216 188C220 172 240 169 249 183L294 254L276 112C274 94 296 85 307 99L392 208C430 216 462 234 486 260L590 236C606 232 617 249 607 262L512 384C484 420 466 458 464 506H612C632 506 648 490 648 470V436C648 318 696 212 796 134C810 123 830 136 824 154C800 224 832 290 832 384V872H728C694 872 666 844 666 810V734C666 674 630 640 574 640H412V810C412 844 384 872 350 872ZM352 262L424 280C410 306 362 302 352 262Z"/></svg></div>
+<script type="module" src="js/pwa.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 // Keeps a complete copy of the app on the phone, so it opens without internet.
 // The build fills in the version and the list of files.
-const VERSION = '14c93c3e7e', FILES = ["./","app.css","icons/icon-180.png","icons/icon-192.png","js/app.js","js/chart.js","js/defaults.js","js/food.js","js/icons.js","js/model.js","js/nav.js","js/platform.js","js/progress.js","js/settings.js","js/store.js","js/streaks.js","js/today.js","js/training.js","js/ui.js","js/util.js","js/vendor.js","js/xlsx.js","manifest.webmanifest"];
-const CACHE = 'tracker-' + VERSION;
+const VERSION = '4ec73a0c51', FILES = ["./","app.css","fonts/rubik-arabic.woff2","fonts/rubik-cyrillic.woff2","fonts/rubik-hebrew.woff2","fonts/rubik-latin-ext.woff2","fonts/rubik-latin.woff2","icons/icon-180.png","icons/icon-192.png","js/about.js","js/act.js","js/app.js","js/chart.js","js/colors.js","js/config.js","js/defaults.js","js/food.js","js/habits.js","js/health.js","js/icons.js","js/mark.js","js/model.js","js/native.js","js/nav.js","js/picture.js","js/platform.js","js/progress.js","js/pwa.js","js/remind.js","js/settings.js","js/start.js","js/store.js","js/today.js","js/training.js","js/ui.js","js/units.js","js/util.js","js/vendor.js","js/xlsx.js","manifest.webmanifest","theme.js"];
+const CACHE = 'habity-' + VERSION;
 
 // Some hosts answer with a redirect; Safari refuses a stored one for opening a page, so it is copied into a plain answer
 const plain = async r => r.redirected ? new Response(await r.blob(), { status: 200, headers: { 'content-type': r.headers.get('content-type') || 'text/html' } }) : r;
@@ -16,7 +16,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
 })()));
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('tracker-') && k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (/^(tracker|habity)-/.test(k) && k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
 
