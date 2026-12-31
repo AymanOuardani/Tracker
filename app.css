@@ -71,9 +71,9 @@ svg.i[class*="c-"] { color: var(--l); }
 .group { display: flex; height: 44px; border-radius: 14px; background: var(--card); }
 .group button { width: 42px; height: 44px; display: grid; place-items: center; } .group button:active { opacity: .4; } .group button:disabled { color: var(--t3); }
 
-.tabs { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: var(--tabs); padding: 6px max(10px, var(--sr), calc((100% - 560px) / 2)) 0 max(10px, var(--sl), calc((100% - 560px) / 2)); display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: start; background: var(--bg); border-top: 1px solid var(--line); }
+.tabs { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: var(--tabs); padding: 6px max(10px, var(--sr), calc((100% - 560px) / 2)) 0 max(10px, var(--sl), calc((100% - 560px) / 2)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; background: var(--bg); border-top: 1px solid var(--line); }
 .tabs button { display: grid; justify-items: center; gap: 3px; font-size: 11px; line-height: 13px; font-weight: 600; color: var(--t2); }
-.tabs button span { width: 58px; height: 32px; border-radius: 12px; display: grid; place-items: center; transition: background .22s, color .15s, transform .35s var(--pop); }
+.tabs button span { width: min(58px, 100%); height: 32px; border-radius: 12px; display: grid; place-items: center; transition: background .22s, color .15s, transform .35s var(--pop); }
 .tabs button.at { color: var(--t1); } .tabs button.at span { background: var(--ink); color: var(--on); }
 .tabs button:active span { transform: scale(.9); }
 
@@ -181,6 +181,8 @@ textarea.note { display: block; width: 100%; min-height: 84px; padding: 14px 16p
 .cal button, .cal em { position: relative; font: 600 16px var(--head); height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--fill); color: var(--t1); overflow: hidden; } .cal button:active { transform: scale(.92); }
 .cal i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--g); } .cal b { position: relative; font-weight: 600; } .cal .on { background: var(--g); color: #000; } .cal .now { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); } .cal .off { background: none; color: var(--t3); } .cal .rest { background: none; box-shadow: inset 0 0 0 2px var(--fill); color: var(--t2); } .cal .rest.now { box-shadow: inset 0 0 0 2px var(--fill), 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
 .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 2px; } .heat i { aspect-ratio: 1; border-radius: 1.8px; background: var(--fill); } .heat i.v { background: var(--g, var(--ink)); } .heat i.x { background: none; }
+.heat.days { grid-template-columns: repeat(var(--w), minmax(0, 1fr)); gap: 3px; } .heat.days i { border-radius: 30%; background: var(--fill2); } .heat.days i.v { background: var(--ink); } .heat.days i.x { background: none; }
+.heat.days i.now, .legend .sq.now { box-shadow: inset 0 0 0 2px var(--ink); } .legend .sq { width: 11px; height: 11px; border-radius: 30%; background: var(--fill2); } .legend .sq.v { background: var(--ink); }
 .months { position: relative; height: 16px; font-size: 11px; line-height: 12px; color: var(--t2); } .months span { position: absolute; }
 .kv { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px 0; } .kv span { padding: 0 8px 0 16px; border-left: 1px solid var(--line); } .kv span:first-child { border: 0; }
 .kv small { display: block; font-size: 13px; line-height: 18px; color: var(--t2); } .kv b { display: block; font: 700 24px/32px var(--head); letter-spacing: -.03em; white-space: nowrap; } .kv b .u { font-size: 14px; }

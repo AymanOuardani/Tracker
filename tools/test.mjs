@@ -68,4 +68,9 @@ const ws = M.weightStats(make({ settings: { goalWeight: 84 }, days: line(-.7) })
 
 // --- summer time: 28 March 2027 has 23 hours
 t.is([add('2027-03-27', 1), add('2027-03-28', 1), U.diffDays('2027-03-29', '2027-03-27')], ['2027-03-28', '2027-03-29', 2], 'the clock change does not move days');
+
+// --- the internship
+const intern = (a, b, d) => { const x = M.internship(make({ settings: { internStart: a, internEnd: b } }), d); return x && [x.passed, x.left, x.total, x.pct]; };
+t.is(intern('2027-03-01', '2027-03-20', T), [9, 11, 20, 45], 'nine days are over on the tenth'); t.is([intern('2027-03-10', '2027-03-19', T), intern('2027-03-01', '2027-03-10', T)], [[0, 10, 10, 0], [9, 1, 10, 90]], 'on its first and on its last day');
+t.is([intern('2027-04-01', '2027-04-10', T), intern('2027-02-01', '2027-02-10', T)], [[0, 10, 10, 0], [10, 0, 10, 100]], 'before it starts and after it ends'); t.is([intern(null, null, T), intern('2027-03-20', '2027-03-01', T), intern('2027-01-01', '2099-01-01', T)], [null, null, null], 'no dates, the wrong way round, or far too long');
 t.end();

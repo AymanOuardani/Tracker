@@ -373,7 +373,7 @@ export function cleanSettings(from) {
     if (!(k in SETTINGS)) continue;
     if (k === 'past') settings.past = Array.isArray(v) ? v.filter(x => x && isDate(x.until) && TARGETS.every(t => isNum(x[t]))).map(x => ({ until: x.until, ...Object.fromEntries(TARGETS.map(t => [t, clamp(x[t], ...LIMITS[t])])) })).sort((a, b) => a.until < b.until ? -1 : 1) : [];
     else if (k === 'parts') { for (const p in settings.parts) settings.parts[p] = v?.[p] === true; }
-    else if (k === 'planStart') { if (isDate(v)) settings[k] = v; }
+    else if (k === 'planStart' || k === 'internStart' || k === 'internEnd') { if (isDate(v)) settings[k] = v; }
     else if (k === 'sex') settings.sex = v === 'm' || v === 'f' ? v : null;
     else if (k === 'units') settings.units = v === 'imperial' ? 'imperial' : 'metric';
     else if (k === 'evening') settings.evening = HM(v) || null;

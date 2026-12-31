@@ -1,6 +1,6 @@
 // What a new diary starts with: no habits and nothing switched on that was not chosen.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 // Times of the day a habit can belong to, in the order they come
 export const GROUPS = [
@@ -37,6 +37,8 @@ export const SETTINGS = {
   planStart: null,
   planWeight: null,
   planRate: 0.5,        // kg a week, towards the goal
+  internStart: null,    // first and last day of the internship
+  internEnd: null,
   dayStart: 3,          // the day changes at 03:00
   evening: null,        // 'HH:MM' of the evening reminder
   health: false,        // read from Apple Health

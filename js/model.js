@@ -340,3 +340,14 @@ export const sessionKey = (date, dayId) => `${date}|${dayId}`;
 export const sessionsOf = (S, dayId) => Object.values(S.sessions).filter(s => s.day === dayId && Object.keys(s.ex || {}).length)
   .sort((a, b) => a.date < b.date ? -1 : 1);
 export const planFor = (S, date) => S.program.find(d => d.weekday === weekday(date)) || null;
+
+// ---------- The internship ----------
+
+export const INTERN_MAX = 731;                                                       // days, two years
+// Whole days, weekends included. Today counts as passed once it is over.
+export function internship(S, today) {
+  const { internStart: start, internEnd: end } = S.settings;
+  if (!start || !end || end < start || diffDays(end, start) >= INTERN_MAX) return null;
+  const total = diffDays(end, start) + 1, passed = clamp(diffDays(today, start), 0, total);
+  return { start, end, total, passed, left: total - passed, pct: Math.floor(passed / total * 100) };
+}

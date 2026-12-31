@@ -12,7 +12,7 @@ There is no build step here: these files are the app. After a change, run `node 
 | --- | --- |
 | `js/pwa.js` | Start, updates, and moving in the diary of the earlier Tracker app |
 | `js/app.js` | Tabs, pages and messages |
-| `js/today.js`, `js/habits.js`, `js/food.js`, `js/training.js`, `js/progress.js`, `js/settings.js` | One file per screen |
+| `js/today.js`, `js/habits.js`, `js/food.js`, `js/training.js`, `js/progress.js`, `js/internship.js`, `js/settings.js` | One file per screen |
 | `js/model.js` | Every calculation: schedules, streaks, score, averages, body fat |
 | `js/store.js` | Storage on the phone, backup and restore |
 | `sw.js` | The offline copy |

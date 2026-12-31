@@ -14,10 +14,11 @@ import { Habits, TimerSheet } from './habits.js';
 import { Food, Meal } from './food.js';
 import { Training } from './training.js';
 import { Progress } from './progress.js';
+import { Internship } from './internship.js';
 import { Start } from './start.js';
 import { APP } from './config.js';
 
-const TABS = [['today', 'Today', 'today', Today], ['habits', 'Habits', 'fire', Habits], ['food', 'Food', 'fork-knife', Food, 'food'], ['training', 'Training', 'barbell', Training, 'training'], ['progress', 'Progress', 'bars', Progress]];
+const TABS = [['today', 'Today', 'today', Today], ['habits', 'Habits', 'fire', Habits], ['food', 'Food', 'fork-knife', Food, 'food'], ['training', 'Training', 'barbell', Training, 'training'], ['progress', 'Progress', 'bars', Progress], ['internship', 'Internship', 'graduation-cap', Internship]];
 const tabs = () => TABS.filter(t => !t[4] || part(S, t[4]));
 
 const Tabs = ({ z, off }) => html`<nav class="tabs" role="tablist" aria-label="Sections" inert=${off} style=${{ zIndex: z }}>${tabs().map(([id, name, icon]) => html`<button type="button" role="tab" class=${V.tab === id ? 'at' : ''} aria-selected=${V.tab === id} onClick=${() => goTab(id)}><span><${Icon} n=${icon} s=${24} /></span>${name}</button>`)}</nav>`;
